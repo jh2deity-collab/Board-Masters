@@ -76,6 +76,7 @@ import { ConfirmDialog, Dialog, MoveTable, PlayerPlate, ResultDialog, ReviewBar 
 import { hintFromAIMove, hintRequestState, type Hint } from './game/hint';
 import { positionAt } from './game/review';
 import { RankPicker } from './game/RankPicker';
+import { PanelRail, PanelToolbar, panelGridClass, usePanelOpen } from './game/SidePanel';
 import { LEVELS } from '../engines/ladders';
 
 type AnyGameState = GomokuState | ChessState | JanggiState | BadukState;
@@ -573,6 +574,7 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
   // ---------------------------------------------------------------- UI state
   const [resultDismissed, setResultDismissed] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = usePanelOpen();
   // 2D is the default; 3D only when the player picked it. Only an explicit pick is stored
   // (the old 'bm-chess-view' key was written automatically, so it is ignored and cleared).
   const [chessView, setChessViewState] = useState<'3d' | '2d'>(() => {
@@ -886,7 +888,7 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
 
   return (
     <main className="relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10">
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 lg:gap-10 items-start">
+      <div className={panelGridClass(panelOpen)}>
         {/* ------------------------------------------------ Table */}
         <section className="relative mx-auto w-full" style={{ maxWidth: boardColumnWidth }}>
           {/* lamp light pooled on the table */}
@@ -1046,7 +1048,18 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
         </section>
 
         {/* ------------------------------------------------ Panel */}
-        <aside className="glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky lg:top-[88px] lg:h-[calc(100svh-120px)] lg:max-h-[880px] lg:min-h-[560px]">
+        {!panelOpen ? (
+          <PanelRail
+            tools={tools}
+            onRules={() => setRulesOpen(true)}
+            onSettings={() => setPanelOpen(true)}
+            status={{
+              label: isOver ? '대국 종료' : aiThinking ? 'AI 차례' : '내 차례',
+              dot: isOver ? 'bg-slate-500' : aiThinking ? 'bg-cyan-400 animate-pulse' : 'bg-emerald-400',
+            }}
+          />
+        ) : (
+        <aside className="animate-fade-in glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky lg:top-[88px] lg:h-[calc(100svh-120px)] lg:max-h-[880px] lg:min-h-[560px]">
           {/* Title */}
           <div className="px-6 pt-6 pb-5 flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -1170,42 +1183,9 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
             )}
           </div>
 
-          {/* Actions */}
-          <div className="border-t border-white/[0.06] bg-black/15 px-4 py-3">
-            <div className="flex items-stretch gap-1">
-              {tools.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={t.onClick}
-                  disabled={t.disabled}
-                  title={t.title ?? t.label}
-                  aria-pressed={t.accent || undefined}
-                  className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none ${
-                    t.danger
-                      ? 'text-rose-300/90 hover:bg-rose-500/10'
-                      : t.accent
-                        ? 'text-emerald-200 bg-emerald-400/10 hover:bg-emerald-400/15'
-                        : 'text-slate-300 hover:text-slate-50 hover:bg-white/[0.06]'
-                  }`}
-                >
-                  {t.icon}
-                  {t.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setRulesOpen(true)}
-                className="flex-1 flex flex-col items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium text-slate-300 hover:text-slate-50 hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                <span className="w-[18px] h-[18px] rounded-full border-[1.6px] border-current flex items-center justify-center text-[11px] font-bold leading-none">
-                  ?
-                </span>
-                규칙
-              </button>
-            </div>
-          </div>
+          <PanelToolbar tools={tools} onRules={() => setRulesOpen(true)} onSettings={() => setPanelOpen(false)} />
         </aside>
+        )}
       </div>
 
       <ResultDialog

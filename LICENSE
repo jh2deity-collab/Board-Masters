@@ -1,0 +1,35 @@
+Copyright (c) 2026 SNPE.Inc. All rights reserved.
+
+Board Masters — the source code, visual design, and game AI engines in this
+repository — is the property of SNPE.Inc. No part of it may be copied,
+modified, distributed, or used to create derivative works without prior
+written permission from SNPE.Inc., except where a third-party license below
+applies.
+
+--------------------------------------------------------------------------
+Third-party materials (each remains under its own license)
+--------------------------------------------------------------------------
+
+public/cards/hwatu/*.webp
+  Korean hwatu card artwork by Marcus Richert and Louie Mantia,
+  Wikimedia Commons. Licensed under CC BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/). Resized and converted
+  to WebP; these adapted images are shared under the same CC BY-SA 4.0
+  license.
+
+public/cards/trump/*.webp
+  "English pattern playing cards deck PLUS" by Dmitry Fomin and
+  contributors, Wikimedia Commons. CC0 1.0 (public domain dedication).
+
+public/vendor/qrcode-generator.js
+  QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase.
+  MIT License.
+
+npm dependencies (React, React DOM, three.js, Tailwind CSS, Vite and others)
+  Each package is distributed under its own license (MIT unless noted in the
+  package); see node_modules/<package>/LICENSE.
+
+Fonts (Noto Sans KR, Noto Serif KR, Inter), loaded from Google Fonts
+  SIL Open Font License 1.1.
+
+See public/cards/CREDITS.md for card artwork details.

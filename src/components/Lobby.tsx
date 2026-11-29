@@ -14,6 +14,7 @@ import { JanggiFormation } from '../engines/janggi';
 import { GamePreview } from './LobbyArt';
 import { levelSpecFor } from '../engines/ladders';
 import { CARD_PREVIEWS } from '../cardgames/previews';
+import { CopyrightLine } from './LicenseDialog';
 
 interface LobbyProps {
   stats: Record<GameId, GameStats>;
@@ -23,6 +24,7 @@ interface LobbyProps {
   onChangeJanggiFormation: (f: JanggiFormation) => void;
   onChangeRank: (gameId: GameId, rank: number) => void;
   onOpenStats: () => void;
+  onOpenLicense: () => void;
 }
 
 const ACCENT: Record<GameMeta['accent'], { text: string; dot: string; cta: string; chip: string }> = {
@@ -63,7 +65,7 @@ const SECTIONS: { title: string; eyebrow: string; ids: readonly GameId[] }[] = [
   { title: '카드게임', eyebrow: 'CARD', ids: CARD_GAME_IDS },
 ];
 
-export const Lobby: React.FC<LobbyProps> = ({ stats, settings, savedGames, onStartGame, onOpenStats }) => {
+export const Lobby: React.FC<LobbyProps> = ({ stats, settings, savedGames, onStartGame, onOpenStats, onOpenLicense }) => {
   const totals = ALL_GAME_IDS.reduce(
     (acc, id) => {
       const s = stats[id];
@@ -190,6 +192,11 @@ export const Lobby: React.FC<LobbyProps> = ({ stats, settings, savedGames, onSta
           </div>
         </section>
       ))}
+
+      {/* Copyright (the page footer is hidden on the desktop lobby) */}
+      <div className="hidden lg:flex justify-center pt-1">
+        <CopyrightLine onOpen={onOpenLicense} />
+      </div>
     </main>
   );
 };

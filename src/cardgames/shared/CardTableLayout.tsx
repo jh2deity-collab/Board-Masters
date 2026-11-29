@@ -3,6 +3,7 @@ import { GAME_CATALOG, type CardGameId } from '../../types/game';
 import { CARD_LEVELS } from '../../engines/ladders';
 import { RankPicker } from '../../components/game/RankPicker';
 import { Dialog } from '../../components/game/MatchUI';
+import { PanelRail, PanelToolbar, panelGridClass, usePanelOpen, type PanelTool } from '../../components/game/SidePanel';
 
 export interface TableAction {
   key: string;
@@ -50,6 +51,7 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
   felt = 'green',
 }) => {
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = usePanelOpen();
   const meta = GAME_CATALOG[gameId];
   const spec = CARD_LEVELS[gameId];
 
@@ -70,9 +72,19 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
           ? 'bg-emerald-400'
           : 'bg-slate-400';
 
+  const tools: PanelTool[] = actions.map((a) => ({
+    key: a.key,
+    label: a.label,
+    icon: a.icon,
+    onClick: a.onClick,
+    disabled: a.disabled,
+    danger: a.danger,
+    accent: a.primary,
+  }));
+
   return (
     <main className="relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10">
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 lg:gap-10 items-start">
+      <div className={panelGridClass(panelOpen)}>
         {/* Table */}
         <section className="relative w-full">
           <div className="wood-frame rounded-[28px] p-2.5 sm:p-3">
@@ -85,7 +97,15 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
         </section>
 
         {/* Panel */}
-        <aside className="glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky lg:top-[88px] lg:h-[calc(100svh-120px)] lg:max-h-[880px] lg:min-h-[560px]">
+        {!panelOpen ? (
+          <PanelRail
+            tools={tools}
+            onRules={() => setRulesOpen(true)}
+            onSettings={() => setPanelOpen(true)}
+            status={{ label: status.label, dot }}
+          />
+        ) : (
+        <aside className="animate-fade-in glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky lg:top-[88px] lg:h-[calc(100svh-120px)] lg:max-h-[880px] lg:min-h-[560px]">
           <div className="px-6 pt-6 pb-5 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] text-slate-500">
@@ -115,39 +135,9 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
             {panel}
           </div>
 
-          <div className="border-t border-white/[0.06] bg-black/15 px-4 py-3">
-            <div className="flex items-stretch gap-1">
-              {actions.map((a) => (
-                <button
-                  key={a.key}
-                  type="button"
-                  onClick={a.onClick}
-                  disabled={a.disabled}
-                  className={`flex-1 flex flex-col items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none ${
-                    a.danger
-                      ? 'text-rose-300/90 hover:bg-rose-500/10'
-                      : a.primary
-                        ? 'text-cyan-200 hover:bg-cyan-400/10'
-                        : 'text-slate-300 hover:text-slate-50 hover:bg-white/[0.06]'
-                  }`}
-                >
-                  {a.icon}
-                  {a.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setRulesOpen(true)}
-                className="flex-1 flex flex-col items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-medium text-slate-300 hover:text-slate-50 hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                <span className="w-[18px] h-[18px] rounded-full border-[1.6px] border-current flex items-center justify-center text-[11px] font-bold leading-none">
-                  ?
-                </span>
-                규칙
-              </button>
-            </div>
-          </div>
+          <PanelToolbar tools={tools} onRules={() => setRulesOpen(true)} onSettings={() => setPanelOpen(false)} />
         </aside>
+        )}
       </div>
 
       <Dialog open={rulesOpen} onClose={() => setRulesOpen(false)} label={`${meta.name} 규칙`} width="max-w-lg">

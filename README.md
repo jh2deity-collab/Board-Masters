@@ -35,3 +35,9 @@ npm run build    # dist/ 에 배포용 빌드
 - 트럼프: English pattern playing cards, Dmitry Fomin 외, Wikimedia Commons — CC0
 
 자세한 내용은 [`public/cards/CREDITS.md`](public/cards/CREDITS.md)를 보세요.
+
+## 라이선스
+
+Copyright © 2026 **SNPE.Inc.** All rights reserved.
+
+소스 코드·디자인·AI 엔진의 저작권은 SNPE.Inc.에 있습니다. 카드 그림·오픈소스 라이브러리·글꼴 등 제3자 저작물은 각자의 라이선스를 따릅니다. 자세한 내용은 [`LICENSE`](LICENSE)를 보세요.

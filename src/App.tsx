@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CopyrightLine, LicenseDialog } from './components/LicenseDialog';
 import {
   ALL_GAME_IDS,
   Difficulty,
@@ -35,6 +36,7 @@ export const App: React.FC = () => {
   const [appData, setAppData] = useState<PersistedAppData>(initResultRef.current.data);
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const pushToast = useCallback(
@@ -189,6 +191,7 @@ export const App: React.FC = () => {
             onChangeJanggiFormation={handleChangeJanggiFormation}
             onChangeRank={handleChangeRank}
             onOpenStats={() => setStatsOpen(true)}
+            onOpenLicense={() => setLicenseOpen(true)}
           />
         ) : isCardGame(activeGame) ? (
           <CardGameScreen
@@ -221,9 +224,12 @@ export const App: React.FC = () => {
       <footer className={`border-t border-white/[0.05] ${activeGame === null ? 'lg:hidden' : ''}`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span className="font-display text-slate-400">Board Masters</span>
-          <span>모든 대국은 이 브라우저에만 저장됩니다</span>
+          <CopyrightLine onOpen={() => setLicenseOpen(true)} className="order-last sm:order-none" />
+          <span className="text-[11px]">모든 대국은 이 브라우저에만 저장됩니다</span>
         </div>
       </footer>
+
+      <LicenseDialog open={licenseOpen} onClose={() => setLicenseOpen(false)} />
 
       <StatsModal
         open={statsOpen}
