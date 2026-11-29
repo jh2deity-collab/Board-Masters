@@ -1,0 +1,244 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ALL_GAME_IDS,
+  Difficulty,
+  GAME_CATALOG,
+  GameId,
+  MatchOutcome,
+  PersistedAppData,
+  ToastMessage,
+  isCardGame,
+} from './types/game';
+import {
+  clearAllAppData,
+  loadAppData,
+  recordMatchResult,
+  saveAppData,
+} from './utils/storage';
+import { sound } from './utils/sound';
+import { Header } from './components/Header';
+import { Lobby } from './components/Lobby';
+import { GameWorkspace } from './components/GameWorkspace';
+import { StatsModal } from './components/StatsModal';
+import { ToastStack } from './components/Toast';
+import { PieceDefs } from './components/pieces/Pieces';
+import { levelSpecFor } from './engines/ladders';
+import { CardGameScreen } from './cardgames/CardGameScreen';
+import { JanggiFormation } from './engines/janggi';
+
+export const App: React.FC = () => {
+  const initResultRef = useRef<ReturnType<typeof loadAppData> | null>(null);
+  if (!initResultRef.current) {
+    initResultRef.current = loadAppData();
+  }
+
+  const [appData, setAppData] = useState<PersistedAppData>(initResultRef.current.data);
+  const [activeGame, setActiveGame] = useState<GameId | null>(null);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const pushToast = useCallback(
+    (type: ToastMessage['type'], message: string) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev.slice(-2), { id, type, message }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3600);
+    },
+    []
+  );
+
+  // Show any storage load warning once on mount
+  useEffect(() => {
+    const warn = initResultRef.current?.warning;
+    if (warn) pushToast('warning', warn);
+  }, [pushToast]);
+
+  // Sync sound manager & persist changes to localStorage
+  useEffect(() => {
+    sound.setEnabled(appData.settings.soundEnabled);
+    const res = saveAppData(appData);
+    if (!res.ok && res.error) {
+      pushToast('error', res.error);
+    } else if (res.ok && res.error) {
+      pushToast('warning', res.error);
+    }
+  }, [appData, pushToast]);
+
+  useEffect(() => {
+    document.title = activeGame
+      ? `${GAME_CATALOG[activeGame].name} · Board Masters`
+      : 'Board Masters — 보드·카드게임 AI 대국';
+    window.scrollTo({ top: 0 });
+  }, [activeGame]);
+
+  const handleToggleSound = () => {
+    setAppData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        soundEnabled: !prev.settings.soundEnabled,
+      },
+    }));
+  };
+
+  const handleToggleCoordinates = () => {
+    setAppData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        showCoordinates: !prev.settings.showCoordinates,
+      },
+    }));
+  };
+
+  const handleChangeRank = useCallback((gameId: GameId, rank: number) => {
+    const spec = levelSpecFor(gameId);
+    if (!spec) return;
+    setAppData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        rankByGame: { ...prev.settings.rankByGame, [gameId]: rank },
+        difficultyByGame: { ...prev.settings.difficultyByGame, [gameId]: spec.toDifficulty(rank) },
+      },
+    }));
+  }, []);
+
+  const handleChangeJanggiFormation = useCallback((formation: JanggiFormation) => {
+    setAppData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        janggiFormation: formation,
+      },
+    }));
+  }, []);
+
+  const handleSaveSession = useCallback((gameId: GameId, session: unknown | null) => {
+    setAppData((prev) => {
+      const nextSessions = { ...prev.activeSessions };
+      if (session === null) {
+        if (!(gameId in nextSessions)) return prev;
+        delete nextSessions[gameId];
+      } else {
+        nextSessions[gameId] = session;
+      }
+      return {
+        ...prev,
+        activeSessions: nextSessions,
+      };
+    });
+  }, []);
+
+  const handleRecordResult = useCallback(
+    (params: {
+      gameId: GameId;
+      difficulty: Difficulty;
+      levelLabel?: string;
+      outcome: MatchOutcome;
+      moves: number;
+      summary: string;
+    }) => {
+      setAppData((prev) => recordMatchResult(prev, params));
+    },
+    []
+  );
+
+  const handleResetAll = () => {
+    const fresh = clearAllAppData();
+    setAppData(fresh);
+    setActiveGame(null);
+    setStatsOpen(false);
+    pushToast('info', '모든 전적과 저장된 대국이 초기화되었습니다.');
+  };
+
+  const totalWins = ALL_GAME_IDS.reduce((sum, id) => sum + (appData.stats[id]?.wins ?? 0), 0);
+
+  const savedFlags: Partial<Record<GameId, boolean>> = Object.fromEntries(
+    ALL_GAME_IDS.map((id) => [id, Boolean(appData.activeSessions[id])])
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <PieceDefs />
+      <Header
+        activeGame={activeGame}
+        onSelectGame={(id) => {
+          sound.play('click');
+          setActiveGame(id);
+        }}
+        soundEnabled={appData.settings.soundEnabled}
+        onToggleSound={handleToggleSound}
+        showCoordinates={appData.settings.showCoordinates}
+        onToggleCoordinates={handleToggleCoordinates}
+        onOpenStats={() => setStatsOpen(true)}
+        totalWins={totalWins}
+      />
+
+      <div className="flex-1">
+        {activeGame === null ? (
+          <Lobby
+            stats={appData.stats}
+            settings={appData.settings}
+            savedGames={savedFlags}
+            onStartGame={(id) => {
+              sound.play('click');
+              setActiveGame(id);
+            }}
+            onChangeJanggiFormation={handleChangeJanggiFormation}
+            onChangeRank={handleChangeRank}
+            onOpenStats={() => setStatsOpen(true)}
+          />
+        ) : isCardGame(activeGame) ? (
+          <CardGameScreen
+            key={activeGame}
+            gameId={activeGame}
+            level={appData.settings.rankByGame[activeGame] ?? 0}
+            onChangeLevel={handleChangeRank}
+            savedSession={appData.activeSessions[activeGame]}
+            onSaveSession={handleSaveSession}
+            onRecordResult={handleRecordResult}
+            onToast={pushToast}
+            onExit={() => setActiveGame(null)}
+          />
+        ) : (
+          <GameWorkspace
+            key={activeGame}
+            gameId={activeGame}
+            settings={appData.settings}
+            savedSession={appData.activeSessions[activeGame]}
+            onSaveSession={handleSaveSession}
+            onRecordResult={handleRecordResult}
+            onChangeJanggiFormation={handleChangeJanggiFormation}
+            onChangeRank={handleChangeRank}
+            onToast={pushToast}
+            onExit={() => setActiveGame(null)}
+          />
+        )}
+      </div>
+
+      <footer className={`border-t border-white/[0.05] ${activeGame === null ? 'lg:hidden' : ''}`}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <span className="font-display text-slate-400">Board Masters</span>
+          <span>모든 대국은 이 브라우저에만 저장됩니다</span>
+        </div>
+      </footer>
+
+      <StatsModal
+        open={statsOpen}
+        onClose={() => setStatsOpen(false)}
+        stats={appData.stats}
+        history={appData.history}
+        onResetAll={handleResetAll}
+      />
+
+      <ToastStack
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
+    </div>
+  );
+};
+
+export default App;

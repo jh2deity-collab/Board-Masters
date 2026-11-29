@@ -1,0 +1,370 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — "Ink & Brass"
+ * The components use Tailwind's stock color names; here they are remapped to a
+ * restrained, warm palette so the whole app stays in one visual system:
+ *   slate   → warm ink neutrals. Text tiers (WCAG AA on #1d1b18 panels):
+ *             50/100 headings · 300 body · 400 secondary (6.8:1) · 500 muted (5.1:1)
+ *             600+ are for lines, dots and surfaces only — never for readable text
+ *   cyan/sky→ brass (primary accent · 오목)
+ *   violet  → pewter blue (체스)
+ *   amber   → cinnabar (장기)
+ *   emerald → celadon jade (바둑 · 승리/성공)
+ *   rose    → brick (패배/오류)
+ */
+@theme {
+  --font-sans: 'Inter', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Noto Serif KR', 'Batang', serif;
+
+  --color-slate-50: #f6f2ea;
+  --color-slate-100: #ece7de;
+  --color-slate-200: #ddd6ca;
+  --color-slate-300: #c8c0b2;
+  --color-slate-400: #aaa294;
+  --color-slate-500: #938b7e;
+  --color-slate-600: #5d574e;
+  --color-slate-700: #3b3732;
+  --color-slate-800: #292622;
+  --color-slate-900: #1d1b18;
+  --color-slate-950: #141311;
+
+  --color-cyan-50: #fbf7ec;
+  --color-cyan-100: #f4ead0;
+  --color-cyan-200: #eadaae;
+  --color-cyan-300: #dec486;
+  --color-cyan-400: #d0ad62;
+  --color-cyan-500: #bb9446;
+  --color-cyan-600: #9b7834;
+  --color-cyan-700: #7a5e2a;
+  --color-cyan-800: #5b4621;
+  --color-cyan-900: #3e3017;
+  --color-cyan-950: #261d0e;
+
+  --color-sky-300: #dec486;
+  --color-sky-400: #d0ad62;
+  --color-sky-500: #bb9446;
+  --color-blue-300: #dec486;
+  --color-blue-600: #9b7834;
+
+  --color-violet-50: #f3f5f9;
+  --color-violet-100: #e3e8f1;
+  --color-violet-200: #c9d1e1;
+  --color-violet-300: #aab6cc;
+  --color-violet-400: #8a99b5;
+  --color-violet-500: #6d7d9c;
+  --color-violet-600: #576582;
+  --color-violet-700: #454f67;
+  --color-violet-800: #333b4d;
+  --color-violet-900: #232835;
+  --color-violet-950: #161921;
+
+  --color-amber-50: #fcf1ed;
+  --color-amber-100: #f7dcd3;
+  --color-amber-200: #eebcab;
+  --color-amber-300: #e39a82;
+  --color-amber-400: #d77a5e;
+  --color-amber-500: #c25f44;
+  --color-amber-600: #a34c35;
+  --color-amber-700: #823c2a;
+  --color-amber-800: #602d20;
+  --color-amber-900: #411e16;
+  --color-amber-950: #27110c;
+
+  --color-emerald-50: #f1f6f2;
+  --color-emerald-100: #dde9e0;
+  --color-emerald-200: #c2d8c8;
+  --color-emerald-300: #a3c6ad;
+  --color-emerald-400: #84ae91;
+  --color-emerald-500: #679678;
+  --color-emerald-600: #527a61;
+  --color-emerald-700: #42614e;
+  --color-emerald-800: #324a3c;
+  --color-emerald-900: #22322a;
+  --color-emerald-950: #141e19;
+
+  --color-rose-50: #fbf1f0;
+  --color-rose-100: #f5dcda;
+  --color-rose-200: #ebbcb9;
+  --color-rose-300: #e0a09c;
+  --color-rose-400: #d27f7a;
+  --color-rose-500: #bd605b;
+  --color-rose-600: #a04b47;
+  --color-rose-700: #803c39;
+  --color-rose-800: #5e2d2b;
+  --color-rose-900: #3e1e1d;
+  --color-rose-950: #251110;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01', 'cv11';
+    letter-spacing: -0.005em;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 70% 45% at 50% -10%, rgba(208, 173, 98, 0.07), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 100% 100%, rgba(255, 240, 215, 0.025), transparent),
+      #131210;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(208, 173, 98, 0.6);
+    outline-offset: 2px;
+  }
+}
+
+/* Numbers & small caps labels — tabular Inter instead of a monospace "terminal" look */
+.font-mono-tech {
+  font-family: 'Inter', 'Noto Sans KR', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.03em;
+}
+
+.font-hanja {
+  font-family: 'Noto Serif KR', 'Batang', serif;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-slate-400);
+}
+
+/* Surface — solid, quietly lit panel */
+.glass-panel {
+  background: linear-gradient(180deg, #1d1b18 0%, #181714 100%);
+  border: 1px solid rgba(255, 244, 224, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 224, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 18px 40px -24px rgba(0, 0, 0, 0.7);
+}
+
+.glass-panel-hover {
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-panel-hover:hover {
+  border-color: rgba(208, 173, 98, 0.28);
+  transform: translateY(-2px);
+}
+
+.hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 224, 0.1), transparent);
+}
+
+/* Card tables — felt with a soft lamp pool and fine weave */
+.felt-green,
+.felt-navy,
+.felt-wine {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(255, 240, 200, 0.1), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 5px),
+    radial-gradient(ellipse 120% 100% at 50% 50%, var(--felt-hi), var(--felt-lo));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 0 90px rgba(0, 0, 0, 0.55);
+}
+.felt-green {
+  --felt-hi: #2c6a4c;
+  --felt-lo: #133526;
+}
+.felt-navy {
+  --felt-hi: #2a4466;
+  --felt-lo: #121e30;
+}
+.felt-wine {
+  --felt-hi: #6a2a33;
+  --felt-lo: #2e1015;
+}
+
+/* Rank slider (baduk 18급–9단) — the coloured track is drawn underneath */
+.rank-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 26px;
+  background: transparent;
+  cursor: pointer;
+}
+.rank-range:focus {
+  outline: none;
+}
+.rank-range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+.rank-range::-moz-range-track {
+  height: 4px;
+  background: transparent;
+}
+.rank-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e7d6b2 60%, #bfa676);
+  border: 2px solid #141311;
+  box-shadow: 0 0 0 1.5px rgba(222, 196, 134, 0.85), 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s ease;
+}
+.rank-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e7d6b2 60%, #bfa676);
+  border: 2px solid #141311;
+  box-shadow: 0 0 0 1.5px rgba(222, 196, 134, 0.85), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.rank-range:hover::-webkit-slider-thumb,
+.rank-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.rank-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1.5px rgba(222, 196, 134, 0.85), 0 0 0 6px rgba(208, 173, 98, 0.3);
+}
+
+/* Board materials */
+.wood-kaya {
+  background-color: #d6a860;
+  background-image:
+    repeating-linear-gradient(
+      92deg,
+      rgba(120, 70, 20, 0.07) 0px,
+      rgba(120, 70, 20, 0) 3px,
+      rgba(120, 70, 20, 0.05) 7px,
+      rgba(120, 70, 20, 0) 13px
+    ),
+    radial-gradient(ellipse 120% 60% at 30% 20%, rgba(255, 225, 160, 0.35), transparent 60%),
+    linear-gradient(160deg, #e0b56c 0%, #cf9d55 55%, #c08d47 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 190, 0.5),
+    inset 0 -2px 6px rgba(90, 50, 15, 0.25);
+}
+
+.wood-frame {
+  background: linear-gradient(160deg, #2a221a 0%, #1c1712 100%);
+  border: 1px solid rgba(255, 230, 190, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 200, 0.05),
+    0 30px 60px -30px rgba(0, 0, 0, 0.85),
+    0 8px 20px -10px rgba(0, 0, 0, 0.6);
+}
+
+.stone-black {
+  background: radial-gradient(circle at 35% 30%, #5a5752 0%, #222120 38%, #0b0b0a 100%);
+  box-shadow:
+    0 2px 3px rgba(40, 20, 5, 0.55),
+    1px 3px 6px rgba(40, 20, 5, 0.3);
+}
+
+.stone-white {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1eee8 45%, #c9c3b8 100%);
+  box-shadow:
+    0 2px 3px rgba(40, 20, 5, 0.45),
+    1px 3px 6px rgba(40, 20, 5, 0.25);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(151, 144, 131, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(151, 144, 131, 0.55);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes stone-drop {
+  0% {
+    transform: scale(1.18);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-stone-drop {
+  animation: stone-drop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
