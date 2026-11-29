@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { IconSettings } from '../Icons';
+import { IconMenu, useChrome } from './Chrome';
 
 /*
  * Collapsible side panel shared by every game screen.
@@ -109,13 +110,24 @@ export const PanelToolbar: React.FC<BarProps> = ({ tools, onRules, onSettings })
 
 /** The closed panel: a vertical rail on desktop, a button row under the table on mobile. */
 export const PanelRail: React.FC<BarProps & { status?: { label: string; dot: string } }> = ({ tools, onRules, onSettings, status }) => {
+  const { headerHidden, toggleHeader } = useChrome();
   const btn =
     'flex-1 lg:flex-none min-w-0 lg:w-full flex flex-col items-center justify-center gap-1 px-0.5 lg:px-1.5 py-2.5 rounded-2xl text-[10px] sm:text-[10.5px] font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none';
   return (
     <aside
       aria-label="게임 메뉴"
-      className="glass-panel rounded-[22px] p-1.5 flex flex-row lg:flex-col gap-0.5 sm:gap-1 lg:sticky lg:top-[88px] animate-fade-in"
+      className={`glass-panel rounded-[22px] p-1.5 flex flex-row lg:flex-col gap-0.5 sm:gap-1 lg:sticky ${headerHidden ? 'lg:top-6' : 'lg:top-[88px]'} animate-fade-in`}
     >
+      <button
+        type="button"
+        onClick={toggleHeader}
+        aria-pressed={!headerHidden}
+        title={headerHidden ? '상단 메뉴 보이기 (게임 이동 · 효과음 · 전적)' : '상단 메뉴 숨기기'}
+        className={`${btn} ${headerHidden ? 'text-slate-300 hover:text-slate-50 hover:bg-white/[0.06]' : 'text-cyan-100 bg-cyan-400/[0.12] hover:bg-cyan-400/20'}`}
+      >
+        <IconMenu className="w-[18px] h-[18px]" />
+        메뉴
+      </button>
       <button
         type="button"
         onClick={onSettings}

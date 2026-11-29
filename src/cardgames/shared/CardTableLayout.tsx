@@ -4,6 +4,7 @@ import { CARD_LEVELS } from '../../engines/ladders';
 import { RankPicker } from '../../components/game/RankPicker';
 import { Dialog } from '../../components/game/MatchUI';
 import { PanelRail, PanelToolbar, panelGridClass, usePanelOpen, type PanelTool } from '../../components/game/SidePanel';
+import { MenuToggle, useChrome } from '../../components/game/Chrome';
 
 export interface TableAction {
   key: string;
@@ -52,6 +53,7 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
 }) => {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [panelOpen, setPanelOpen] = usePanelOpen();
+  const { headerHidden } = useChrome();
   const meta = GAME_CATALOG[gameId];
   const spec = CARD_LEVELS[gameId];
 
@@ -89,7 +91,7 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
         <section className="relative w-full">
           <div className="wood-frame rounded-[28px] p-2.5 sm:p-3">
             <div
-              className={`${FELT[felt]} relative rounded-[22px] overflow-hidden min-h-[560px] lg:h-[calc(100svh-150px)] lg:max-h-[880px] lg:min-h-[600px] flex flex-col`}
+              className={`${FELT[felt]} relative rounded-[22px] overflow-hidden min-h-[560px] ${headerHidden ? 'lg:h-[calc(100svh-90px)]' : 'lg:h-[calc(100svh-150px)]'} lg:max-h-[880px] lg:min-h-[600px] flex flex-col`}
             >
               {table}
             </div>
@@ -105,7 +107,7 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
             status={{ label: status.label, dot }}
           />
         ) : (
-        <aside className="animate-fade-in glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky lg:top-[88px] lg:h-[calc(100svh-120px)] lg:max-h-[880px] lg:min-h-[560px]">
+        <aside className={`animate-fade-in glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky ${headerHidden ? 'lg:top-6 lg:h-[calc(100svh-48px)]' : 'lg:top-[88px] lg:h-[calc(100svh-120px)]'} lg:max-h-[880px] lg:min-h-[560px]`}>
           <div className="px-6 pt-6 pb-5 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] text-slate-500">
@@ -116,6 +118,9 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
                   /
                 </span>
                 <span className="tracking-[0.16em]">{meta.englishName}</span>
+                <span className="ml-1">
+                  <MenuToggle />
+                </span>
               </div>
               <h1 className="font-display text-[28px] leading-tight font-bold text-slate-50 mt-1.5">{meta.name}</h1>
             </div>

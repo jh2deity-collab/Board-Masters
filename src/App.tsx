@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChromeCtx } from './components/game/Chrome';
 import { CopyrightLine, LicenseDialog } from './components/LicenseDialog';
 import {
   ALL_GAME_IDS,
@@ -37,6 +38,9 @@ export const App: React.FC = () => {
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [statsOpen, setStatsOpen] = useState(false);
   const [licenseOpen, setLicenseOpen] = useState(false);
+  // The top menu bar is hidden while a game is open; games can bring it back (메뉴) or peek on hover.
+  const [headerShown, setHeaderShown] = useState(false);
+  const [headerPeek, setHeaderPeek] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const pushToast = useCallback(
@@ -68,6 +72,8 @@ export const App: React.FC = () => {
   }, [appData, pushToast]);
 
   useEffect(() => {
+    setHeaderShown(false);
+    setHeaderPeek(false);
     document.title = activeGame
       ? `${GAME_CATALOG[activeGame].name} · Board Masters`
       : 'Board Masters — 보드·카드게임 AI 대국';
@@ -161,22 +167,48 @@ export const App: React.FC = () => {
     ALL_GAME_IDS.map((id) => [id, Boolean(appData.activeSessions[id])])
   );
 
+  const headerHidden = activeGame !== null && !headerShown;
+  const chrome = {
+    headerHidden,
+    toggleHeader: () => {
+      setHeaderShown((v) => !v);
+      setHeaderPeek(false);
+    },
+  };
+
+  const headerEl = (
+    <Header
+      activeGame={activeGame}
+      onSelectGame={(id) => {
+        sound.play('click');
+        setActiveGame(id);
+      }}
+      soundEnabled={appData.settings.soundEnabled}
+      onToggleSound={handleToggleSound}
+      showCoordinates={appData.settings.showCoordinates}
+      onToggleCoordinates={handleToggleCoordinates}
+      onOpenStats={() => setStatsOpen(true)}
+      totalWins={totalWins}
+    />
+  );
+
   return (
+    <ChromeCtx.Provider value={chrome}>
     <div className="min-h-screen flex flex-col">
       <PieceDefs />
-      <Header
-        activeGame={activeGame}
-        onSelectGame={(id) => {
-          sound.play('click');
-          setActiveGame(id);
-        }}
-        soundEnabled={appData.settings.soundEnabled}
-        onToggleSound={handleToggleSound}
-        showCoordinates={appData.settings.showCoordinates}
-        onToggleCoordinates={handleToggleCoordinates}
-        onOpenStats={() => setStatsOpen(true)}
-        totalWins={totalWins}
-      />
+      {!headerHidden ? (
+        headerEl
+      ) : (
+        <>
+          {/* hover the top edge (desktop) to peek at the hidden menu bar */}
+          <div className="hidden lg:block fixed top-0 inset-x-0 h-2 z-40" onMouseEnter={() => setHeaderPeek(true)} aria-hidden />
+          {headerPeek && (
+            <div className="fixed top-0 inset-x-0 z-50 animate-fade-in shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]" onMouseLeave={() => setHeaderPeek(false)}>
+              {headerEl}
+            </div>
+          )}
+        </>
+      )}
 
       <div className="flex-1">
         {activeGame === null ? (
@@ -244,6 +276,7 @@ export const App: React.FC = () => {
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
     </div>
+    </ChromeCtx.Provider>
   );
 };
 

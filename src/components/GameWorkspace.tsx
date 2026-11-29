@@ -77,6 +77,7 @@ import { hintFromAIMove, hintRequestState, type Hint } from './game/hint';
 import { positionAt } from './game/review';
 import { RankPicker } from './game/RankPicker';
 import { PanelRail, PanelToolbar, panelGridClass, usePanelOpen } from './game/SidePanel';
+import { MenuToggle, useChrome } from './game/Chrome';
 import { LEVELS } from '../engines/ladders';
 
 type AnyGameState = GomokuState | ChessState | JanggiState | BadukState;
@@ -575,6 +576,7 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
   const [resultDismissed, setResultDismissed] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [panelOpen, setPanelOpen] = usePanelOpen();
+  const { headerHidden } = useChrome();
   // 2D is the default; 3D only when the player picked it. Only an explicit pick is stored
   // (the old 'bm-chess-view' key was written automatically, so it is ignored and cleared).
   const [chessView, setChessViewState] = useState<'3d' | '2d'>(() => {
@@ -884,7 +886,7 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
 
   // Board is sized from the viewport height so the whole table fits on screen.
   const boardAspect = gameId === 'janggi' ? 0.9 : 1;
-  const boardColumnWidth = `min(100%, max(320px, calc((100svh - 250px) * ${boardAspect})))`;
+  const boardColumnWidth = `min(100%, max(320px, calc((100svh - ${headerHidden ? 190 : 250}px) * ${boardAspect})))`;
 
   return (
     <main className="relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10">
@@ -1059,7 +1061,7 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
             }}
           />
         ) : (
-        <aside className="animate-fade-in glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky lg:top-[88px] lg:h-[calc(100svh-120px)] lg:max-h-[880px] lg:min-h-[560px]">
+        <aside className={`animate-fade-in glass-panel rounded-[24px] flex flex-col overflow-hidden lg:sticky ${headerHidden ? 'lg:top-6 lg:h-[calc(100svh-48px)]' : 'lg:top-[88px] lg:h-[calc(100svh-120px)]'} lg:max-h-[880px] lg:min-h-[560px]`}>
           {/* Title */}
           <div className="px-6 pt-6 pb-5 flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -1073,6 +1075,9 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
                 </button>
                 <span className="text-slate-600" aria-hidden>/</span>
                 <span className="tracking-[0.16em]">{meta.englishName}</span>
+                <span className="ml-1">
+                  <MenuToggle />
+                </span>
               </div>
               <h1 className="font-display text-[28px] leading-tight font-bold text-slate-50 mt-1.5">{meta.name}</h1>
             </div>
