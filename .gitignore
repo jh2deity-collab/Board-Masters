@@ -6,3 +6,11 @@ dist/
 .claude/settings.local.json
 .env
 .env.*
+
+# Android build outputs & signing (never commit keys)
+android/app/build/
+android/.gradle/
+*.p12
+*.jks
+*.keystore
+assets/

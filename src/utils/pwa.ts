@@ -11,6 +11,10 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 let deferred: BeforeInstallPromptEvent | null = null;
+
+/** Running inside the installed Android app (Capacitor WebView). */
+export const isNativeApp = () =>
+  typeof window !== 'undefined' && Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
@@ -25,7 +29,8 @@ export function registerPWA() {
     deferred = null;
     notify();
   });
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // The Android app ships its files inside the APK, so no service worker there.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
         /* offline support is optional */
@@ -53,7 +58,7 @@ export function useInstallPrompt() {
       listeners.delete(l);
     };
   }, []);
-  const standalone = typeof window !== 'undefined' && isStandalone();
+  const standalone = typeof window !== 'undefined' && (isStandalone() || isNativeApp());
   const mode: 'prompt' | 'ios' | null = standalone ? null : deferred ? 'prompt' : isIOS() ? 'ios' : null;
   const install = async () => {
     if (!deferred) return false;
