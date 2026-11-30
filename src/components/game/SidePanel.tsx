@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { IconSettings } from '../Icons';
 import { IconMenu, useChrome } from './Chrome';
 
@@ -42,11 +42,31 @@ export function usePanelOpen(): [boolean, (open: boolean) => void] {
   return [open, setOpen];
 }
 
-/** Grid template for the table + panel row. */
+/** Grid template for the table + panel row. On phones the closed layout is a column that fills the screen. */
 export const panelGridClass = (open: boolean) =>
   open
     ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 lg:gap-10 items-start'
-    : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_84px] gap-4 lg:gap-6 items-start';
+    : 'flex flex-col flex-1 min-h-0 gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_84px] lg:gap-6 lg:items-start';
+
+/**
+ * Extra classes for a game screen's <main>: on phones (panel closed) the whole game fits one screen —
+ * full dynamic viewport height, no page scroll, clear of the home indicator.
+ */
+export const fitMainClass = (open: boolean) =>
+  open ? '' : 'max-lg:h-[100dvh] max-lg:flex max-lg:flex-col max-lg:pt-2.5 max-lg:pb-[max(8px,env(safe-area-inset-bottom))] max-lg:px-3';
+
+/** True at the lg breakpoint (desktop layout). */
+export function useIsDesktop() {
+  const q = '(min-width: 1024px)';
+  const [desk, setDesk] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setDesk(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return desk;
+}
 
 const RulesIcon = () => (
   <span className="w-[18px] h-[18px] rounded-full border-[1.6px] border-current flex items-center justify-center text-[11px] font-bold leading-none">
@@ -112,7 +132,7 @@ export const PanelToolbar: React.FC<BarProps> = ({ tools, onRules, onSettings })
 export const PanelRail: React.FC<BarProps & { status?: { label: string; dot: string } }> = ({ tools, onRules, onSettings, status }) => {
   const { headerHidden, toggleHeader } = useChrome();
   const btn =
-    'flex-1 lg:flex-none min-w-0 lg:w-full flex flex-col items-center justify-center gap-1 px-0.5 lg:px-1.5 py-2.5 rounded-2xl text-[10px] sm:text-[10.5px] font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none';
+    'flex-1 lg:flex-none min-w-0 lg:w-full flex flex-col items-center justify-center gap-0.5 lg:gap-1 px-0.5 lg:px-1.5 py-1.5 lg:py-2.5 rounded-2xl text-[10px] sm:text-[10.5px] font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none';
   return (
     <aside
       aria-label="게임 메뉴"

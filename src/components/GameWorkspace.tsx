@@ -76,7 +76,7 @@ import { ConfirmDialog, Dialog, MoveTable, PlayerPlate, ResultDialog, ReviewBar 
 import { hintFromAIMove, hintRequestState, type Hint } from './game/hint';
 import { positionAt } from './game/review';
 import { RankPicker } from './game/RankPicker';
-import { PanelRail, PanelToolbar, panelGridClass, usePanelOpen } from './game/SidePanel';
+import { PanelRail, PanelToolbar, fitMainClass, panelGridClass, useIsDesktop, usePanelOpen } from './game/SidePanel';
 import { MenuToggle, useChrome } from './game/Chrome';
 import { LEVELS } from '../engines/ladders';
 
@@ -577,6 +577,7 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
   const [rulesOpen, setRulesOpen] = useState(false);
   const [panelOpen, setPanelOpen] = usePanelOpen();
   const { headerHidden } = useChrome();
+  const isDesktop = useIsDesktop();
   // 2D is the default; 3D only when the player picked it. Only an explicit pick is stored
   // (the old 'bm-chess-view' key was written automatically, so it is ignored and cleared).
   const [chessView, setChessViewState] = useState<'3d' | '2d'>(() => {
@@ -886,13 +887,17 @@ export const GameWorkspace: React.FC<GameWorkspaceProps> = ({
 
   // Board is sized from the viewport height so the whole table fits on screen.
   const boardAspect = gameId === 'janggi' ? 0.9 : 1;
-  const boardColumnWidth = `min(100%, max(320px, calc((100svh - ${headerHidden ? 190 : 250}px) * ${boardAspect})))`;
+  const boardColumnWidth =
+    isDesktop || panelOpen
+      ? `min(100%, max(320px, calc((100svh - ${headerHidden ? 190 : 250}px) * ${boardAspect})))`
+      : // phone: the board takes whatever height is left after the two plates and the button row
+        `min(100%, max(200px, calc((100dvh - ${headerHidden ? 214 : 280}px) * ${boardAspect})))`;
 
   return (
-    <main className="relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10">
+    <main className={`relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10 ${fitMainClass(panelOpen)}`}>
       <div className={panelGridClass(panelOpen)}>
         {/* ------------------------------------------------ Table */}
-        <section className="relative mx-auto w-full" style={{ maxWidth: boardColumnWidth }}>
+        <section className={`relative mx-auto w-full ${panelOpen ? '' : 'max-lg:flex-1 max-lg:min-h-0 max-lg:flex max-lg:flex-col max-lg:justify-center'}`} style={{ maxWidth: boardColumnWidth }}>
           {/* lamp light pooled on the table */}
           <div
             aria-hidden

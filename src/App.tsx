@@ -253,7 +253,7 @@ export const App: React.FC = () => {
         )}
       </div>
 
-      <footer className={`border-t border-white/[0.05] ${activeGame === null ? 'lg:hidden' : ''}`}>
+      <footer className={`border-t border-white/[0.05] ${activeGame === null ? 'lg:hidden' : 'hidden'}`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span className="font-display text-slate-400">Board Masters</span>
           <CopyrightLine onOpen={() => setLicenseOpen(true)} className="order-last sm:order-none" />

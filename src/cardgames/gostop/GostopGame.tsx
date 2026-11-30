@@ -519,7 +519,7 @@ const GostopGame: React.FC<CardGameProps> = ({
 
   /* ---------- table ---------- */
   const table = (
-    <div className="relative flex-1 flex flex-col px-3 sm:px-5 pt-3 sm:pt-4 pb-3 sm:pb-4 gap-2 sm:gap-3 select-none">
+    <div className="relative flex-1 min-h-0 flex flex-col px-2.5 sm:px-5 pt-2.5 sm:pt-4 pb-2.5 sm:pb-4 gap-1.5 sm:gap-3 select-none">
       <style>{STYLE}</style>
 
       {/* AI side */}
@@ -540,7 +540,7 @@ const GostopGame: React.FC<CardGameProps> = ({
                 key={id}
                 elRef={reg(`c${id}`)}
                 faceDown
-                className={`w-[22px] sm:w-[30px] ${i ? '-ml-[12px] sm:-ml-[14px]' : ''}`}
+                className={`w-[18px] sm:w-[30px] ${i ? '-ml-[11px] sm:-ml-[14px]' : ''}`}
               />
             ))}
           </div>
@@ -549,10 +549,10 @@ const GostopGame: React.FC<CardGameProps> = ({
       <CaptureStrip groups={theirs.groups} score={theirs.score} reg={reg} tone="ai" />
 
       {/* Floor */}
-      <div className="relative flex-1 min-h-[210px] flex items-center gap-3 sm:gap-5 py-2">
+      <div className="relative flex-1 min-h-[120px] sm:min-h-[210px] flex items-center gap-2.5 sm:gap-5 py-1 sm:py-2">
         <div className="shrink-0 flex flex-col items-center gap-1.5 self-center">
           <div
-            className={`relative w-[40px] sm:w-[54px] ${myTurn && state.dummies[0] > 0 ? 'cursor-pointer' : ''}`}
+            className={`relative w-[34px] sm:w-[54px] ${myTurn && state.dummies[0] > 0 ? 'cursor-pointer' : ''}`}
             onClick={myTurn && state.dummies[0] > 0 ? onDummy : undefined}
             title={myTurn && state.dummies[0] > 0 ? '패 넘기기 (뒤집기만 하기)' : `더미 ${state.pile.length}장`}
           >
@@ -606,7 +606,7 @@ const GostopGame: React.FC<CardGameProps> = ({
                       onClick={clickable ? () => onFloorClick(id) : undefined}
                       glow={glowMonth || flipChoices.has(id) || capturing.has(id)}
                       selected={capturing.has(id)}
-                      className={`w-[40px] sm:w-[52px] lg:w-[60px] ${i ? (choosing ? 'ml-1.5' : '-ml-[26px] sm:-ml-[34px] lg:-ml-[38px]') : ''} ${
+                      className={`w-[clamp(36px,11vw,46px)] sm:w-[52px] lg:w-[60px] ${i ? (choosing ? 'ml-1.5' : '-ml-[clamp(24px,7.4vw,30px)] sm:-ml-[34px] lg:-ml-[38px]') : ''} ${
                         clickable || hinted ? 'gs-breathe rounded-[9%]' : ''
                       }`}
                       style={{ zIndex: i + 1, marginBottom: i * 3 }}
@@ -678,8 +678,8 @@ const GostopGame: React.FC<CardGameProps> = ({
           onDecide={decide}
         />
         <div>
-          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
-            {state.hands[0].map((id) => {
+          <div className="flex justify-center sm:flex-wrap sm:gap-2">
+            {state.hands[0].map((id, hi) => {
               const m = monthOf(id);
               const match = floorMatches(state, m).length > 0;
               const hinted = hintCard === id || hintMonth === m;
@@ -694,7 +694,8 @@ const GostopGame: React.FC<CardGameProps> = ({
                   selected={selected === id || prompt?.card === id}
                   glow={myTurn && match}
                   dimmed={false}
-                  className={`w-[52px] sm:w-[60px] lg:w-[64px] ${hinted ? 'gs-breathe rounded-[9%] -translate-y-2.5 ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#2a1416]' : ''}`}
+                  style={{ zIndex: hi + 1 }}
+                  className={`w-[clamp(30px,9.6vw,40px)] sm:w-[60px] lg:w-[64px] ${hi ? 'max-sm:-ml-[clamp(4px,1.6vw,8px)]' : ''} ${hinted ? 'gs-breathe rounded-[9%] -translate-y-2.5 ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#2a1416]' : ''}`}
                   title={`${CARDS[id].label}${match ? ' · 바닥과 맞음' : ''}`}
                 />
               );
@@ -705,7 +706,7 @@ const GostopGame: React.FC<CardGameProps> = ({
           </div>
         </div>
         {myTurn && !selected && !prompt && (
-          <p className="mt-2 text-center text-[11px] text-slate-400">
+          <p className="mt-1.5 sm:mt-2 text-center text-[10px] sm:text-[11px] text-slate-400 truncate">
             {shownHint ? (
               <>
                 <b className="text-cyan-200 font-semibold">추천</b> · {hintText(state, shownHint)}
@@ -881,8 +882,8 @@ const overlapClass = (k: (typeof CAT_ORDER)[number], n: number) =>
   k !== 'pi'
     ? '-ml-[12px] sm:-ml-[15px] lg:-ml-[17px]'
     : n > 12
-      ? '-ml-[19px] sm:-ml-[24px] lg:-ml-[28px]'
-      : '-ml-[15px] sm:-ml-[19px] lg:-ml-[22px]';
+      ? '-ml-[15px] sm:-ml-[24px] lg:-ml-[28px]'
+      : '-ml-[13px] sm:-ml-[19px] lg:-ml-[22px]';
 
 /** Captured cards laid out in labelled trays (광 · 열끗 · 띠 · 피) with counts and points. */
 const CaptureStrip: React.FC<{
@@ -893,18 +894,18 @@ const CaptureStrip: React.FC<{
 }> = ({ groups, score, reg, tone }) => {
   const pts = categoryPoints(score);
   return (
-    <div className="flex flex-wrap items-stretch gap-1.5 sm:gap-2" aria-label={tone === 'me' ? '내가 딴 패' : '상대가 딴 패'}>
+    <div className="flex flex-wrap items-stretch gap-1 sm:gap-2" aria-label={tone === 'me' ? '내가 딴 패' : '상대가 딴 패'}>
       {CAT_ORDER.map((k) => {
         const ids = groups[k];
         const count = k === 'pi' ? piCount(ids) : ids.length;
         return (
           <div
             key={k}
-            className={`group/tray relative flex flex-col gap-1 rounded-xl px-1.5 pt-1 pb-1.5 border transition-colors ${
+            className={`group/tray relative flex flex-col gap-0.5 sm:gap-1 rounded-lg sm:rounded-xl px-1 sm:px-1.5 pt-1 pb-1 sm:pb-1.5 border transition-colors ${
               ids.length
                 ? 'bg-black/30 border-white/[0.08] hover:bg-black/40 hover:border-white/[0.16]'
                 : 'bg-black/10 border-white/[0.04]'
-            } ${k === 'pi' ? 'basis-full sm:basis-auto sm:flex-1 min-w-[88px]' : ''}`}
+            } ${k === 'pi' ? 'flex-1 min-w-[64px] sm:min-w-[88px]' : ''}`}
           >
             <div className="flex items-center justify-between gap-2 px-0.5 leading-none">
               <span className={`text-[10px] sm:text-[11px] font-semibold ${ids.length ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -915,9 +916,9 @@ const CaptureStrip: React.FC<{
                 {pts[k] > 0 && <span className="ml-1 font-bold text-cyan-200">+{pts[k]}</span>}
               </span>
             </div>
-            <div className="flex items-end min-h-[45px] sm:min-h-[54px] lg:min-h-[64px]">
+            <div className="flex items-end min-h-[34px] sm:min-h-[54px] lg:min-h-[64px]">
               {ids.length === 0 ? (
-                <div className="w-[28px] sm:w-[34px] lg:w-[40px] aspect-[5/8] rounded-[9%] border border-dashed border-white/[0.08]" />
+                <div className="w-[21px] sm:w-[34px] lg:w-[40px] aspect-[5/8] rounded-[9%] border border-dashed border-white/[0.08]" />
               ) : (
                 ids.map((id, i) => (
                   <HwatuCard
@@ -926,7 +927,7 @@ const CaptureStrip: React.FC<{
                     elRef={reg(`c${id}`)}
                     title={CARDS[id].label}
                     style={{ zIndex: i + 1 }}
-                    className={`w-[28px] sm:w-[34px] lg:w-[40px] transition-[margin,transform] duration-200 hover:-translate-y-1 ${
+                    className={`w-[21px] sm:w-[34px] lg:w-[40px] transition-[margin,transform] duration-200 hover:-translate-y-1 ${
                       i ? `${overlapClass(k, ids.length)} group-hover/tray:-ml-[6px]` : ''
                     }`}
                   />

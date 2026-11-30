@@ -152,7 +152,7 @@ export const SeatPlate: React.FC<{
 
 /** Chips a seat has put in on this street. */
 export const BetChips: React.FC<{ amount: number; from: 'top' | 'bottom' }> = ({ amount, from }) => (
-  <div className="h-[46px] flex items-center justify-center">
+  <div className="h-[36px] sm:h-[46px] flex items-center justify-center">
     {amount > 0 && (
       <div key={amount} className="hd-chip" style={{ ['--hd-from' as string]: from === 'top' ? '-18px' : '18px' }}>
         <ChipStack amount={amount} label={fmt(amount)} className="flex-row! gap-1.5!" />

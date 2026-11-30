@@ -3,7 +3,7 @@ import { GAME_CATALOG, type CardGameId } from '../../types/game';
 import { CARD_LEVELS } from '../../engines/ladders';
 import { RankPicker } from '../../components/game/RankPicker';
 import { Dialog } from '../../components/game/MatchUI';
-import { PanelRail, PanelToolbar, panelGridClass, usePanelOpen, type PanelTool } from '../../components/game/SidePanel';
+import { PanelRail, PanelToolbar, fitMainClass, panelGridClass, usePanelOpen, type PanelTool } from '../../components/game/SidePanel';
 import { MenuToggle, useChrome } from '../../components/game/Chrome';
 
 export interface TableAction {
@@ -85,13 +85,17 @@ export const CardTableLayout: React.FC<CardTableLayoutProps> = ({
   }));
 
   return (
-    <main className="relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10">
+    <main className={`relative overflow-x-clip max-w-[1240px] mx-auto px-4 sm:px-8 pt-5 sm:pt-7 pb-10 ${fitMainClass(panelOpen)}`}>
       <div className={panelGridClass(panelOpen)}>
         {/* Table */}
-        <section className="relative w-full">
-          <div className="wood-frame rounded-[28px] p-2.5 sm:p-3">
+        <section className={`relative w-full ${panelOpen ? '' : 'max-lg:flex-1 max-lg:min-h-0 max-lg:flex max-lg:flex-col'}`}>
+          <div
+            className={`wood-frame rounded-[28px] p-2.5 sm:p-3 ${
+              panelOpen ? '' : 'max-lg:flex-1 max-lg:min-h-0 max-lg:flex max-lg:flex-col max-lg:p-1.5 max-lg:rounded-[20px]'
+            }`}
+          >
             <div
-              className={`${FELT[felt]} relative rounded-[22px] overflow-hidden min-h-[560px] ${headerHidden ? 'lg:h-[calc(100svh-90px)]' : 'lg:h-[calc(100svh-150px)]'} lg:max-h-[880px] lg:min-h-[600px] flex flex-col`}
+              className={`${FELT[felt]} relative rounded-[22px] overflow-hidden ${panelOpen ? 'min-h-[560px]' : 'max-lg:flex-1 max-lg:min-h-0 max-lg:rounded-[16px]'} ${headerHidden ? 'lg:h-[calc(100svh-96px)]' : 'lg:h-[calc(100svh-150px)]'} lg:max-h-[880px] lg:min-h-[600px] flex flex-col`}
             >
               {table}
             </div>

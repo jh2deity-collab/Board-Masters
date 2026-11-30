@@ -48,8 +48,8 @@ const STREET_NAME: Record<HandState['street'], string> = {
 };
 
 const BOARD_SIZE = 'w-[52px] min-[400px]:w-[56px] sm:w-[72px] xl:w-[80px]';
-const MY_CARD = 'w-[64px] sm:w-[82px] xl:w-[88px]';
-const AI_CARD = 'w-[46px] sm:w-[60px] xl:w-[66px]';
+const MY_CARD = 'w-[54px] min-[400px]:w-[60px] sm:w-[82px] xl:w-[88px]';
+const AI_CARD = 'w-[40px] sm:w-[60px] xl:w-[66px]';
 
 /** Last action of a seat in this hand (shown as the seat badge). */
 function lastAction(h: HandState, seat: Seat): ActionRecord | null {
@@ -352,13 +352,13 @@ const HoldemGame: React.FC<CardGameProps> = ({
   const raiseIsAllIn = !!legal?.canRaise && raiseTo >= legal.maxTo;
 
   const table = (
-    <div className="relative flex-1 flex flex-col items-center justify-between px-3 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-4 select-none">
+    <div className="relative flex-1 min-h-0 flex flex-col items-center justify-between px-2.5 sm:px-6 pt-2.5 sm:pt-5 pb-2 sm:pb-4 select-none">
       <HoldemStyles />
       {/* table rail line */}
       <div className="pointer-events-none absolute inset-x-[6%] top-[20%] bottom-[30%] rounded-[50%] border border-white/[0.06]" aria-hidden />
 
       {/* AI seat */}
-      <div className="relative z-10 flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+      <div className="relative z-10 flex flex-row items-center gap-2 sm:gap-4">
         <SeatPlate
           who="ai"
           name="AI"
@@ -391,7 +391,7 @@ const HoldemGame: React.FC<CardGameProps> = ({
       <BetChips amount={ai.street} from="top" />
 
       {/* Centre: street, board, pot */}
-      <div className="relative z-10 flex flex-col items-center gap-2.5 sm:gap-3 w-full">
+      <div className="relative z-10 flex flex-col items-center gap-1.5 sm:gap-3 w-full">
         <div className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-slate-300/90">
           <span className="w-6 h-px bg-white/20" />
           <span>{h.result && !fullyShown ? '올인 · 보드 공개' : STREET_NAME[h.result ? (showdown ? 'showdown' : h.street) : h.street]}</span>
@@ -414,7 +414,7 @@ const HoldemGame: React.FC<CardGameProps> = ({
             ),
           )}
         </div>
-        <div className="relative h-[62px] w-full flex items-center justify-center">
+        <div className="relative h-[44px] sm:h-[62px] w-full flex items-center justify-center">
           {centrePot > 0 && (
             <div
               className="transition-all duration-700 ease-[cubic-bezier(0.5,0,0.2,1)]"
@@ -449,7 +449,7 @@ const HoldemGame: React.FC<CardGameProps> = ({
       <BetChips amount={me.street} from="bottom" />
 
       {/* Player seat */}
-      <div className="relative z-10 flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+      <div className="relative z-10 flex flex-row items-center gap-2 sm:gap-4">
         <div className="flex gap-2 sm:order-last" key={`me-${h.no}`}>
           {me.hole.map((c, i) => (
             <TableCard
