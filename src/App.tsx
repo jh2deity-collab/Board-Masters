@@ -85,6 +85,16 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0 });
   }, [activeGame]);
 
+  // Home-screen shortcuts open a game directly: ./?go=gomoku. The parameter is removed afterwards.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const go = url.searchParams.get('go');
+    if (go === null) return;
+    if ((ALL_GAME_IDS as readonly string[]).includes(go)) setActiveGame(go as GameId);
+    url.searchParams.delete('go');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
+
   const handleToggleSound = () => {
     setAppData((prev) => ({
       ...prev,

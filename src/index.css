@@ -368,3 +368,19 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Installed (home-screen) app: behave like a native app.
+ * No rubber-band bounce that reveals the page background, and no tap flash on controls.
+ */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}

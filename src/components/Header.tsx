@@ -45,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#131210]/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] border-b border-white/[0.06] bg-[#131210]/80 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 min-h-16 py-2.5 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2.5">
         {/* Brand */}
         <button

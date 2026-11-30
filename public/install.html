@@ -6,110 +6,165 @@
   <title>Board Masters 앱 설치 · 보드·카드게임 AI 대국</title>
   <meta name="description" content="스마트폰 홈 화면에 Board Masters를 설치하세요. 오목·체스·장기·바둑, 고스톱·블랙잭·원카드·홀덤을 AI와 대국합니다." />
   <meta name="theme-color" content="#131210" />
+  <meta property="og:title" content="Board Masters 앱 설치" />
+  <meta property="og:description" content="오목·체스·장기·바둑, 고스톱·블랙잭·원카드·홀덤. 휴대폰 홈 화면에 설치해 언제든 AI와 대국하세요." />
+  <meta property="og:image" content="icons/icon-512.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Board Masters" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>
     :root {
       --bg: #131210; --surface: #1d1b18; --surface-2: #24211d;
       --line: rgba(239, 230, 210, .10); --line-strong: rgba(239, 230, 210, .2);
       --text: #d9d1c3; --text-strong: #f7f2e8; --muted: #a59b8b; --faint: #8b8172;
       --brass: #dec486; --brass-2: #c9a25c; --jade: #8fc0a0; --warn: #f0b86b;
+      --grad: linear-gradient(135deg, #e7d19a 0%, #dec486 45%, #b8914a 100%);
+      --serif: "Noto Serif KR", Georgia, serif;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; }
     body {
       background:
-        radial-gradient(900px 500px at 90% -10%, rgba(222, 196, 134, .10), transparent 60%),
-        radial-gradient(700px 500px at -10% 110%, rgba(143, 192, 160, .07), transparent 60%),
+        radial-gradient(900px 520px at 88% -8%, rgba(222, 196, 134, .13), transparent 60%),
+        radial-gradient(760px 520px at -8% 108%, rgba(143, 192, 160, .08), transparent 60%),
         var(--bg);
       color: var(--text);
       font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", system-ui, -apple-system, sans-serif;
-      font-size: 15px; line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
+      font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
     }
     a { color: inherit; }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 22px 20px 40px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 18px 22px 44px; }
 
-    header { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; }
-    header img { width: 40px; height: 40px; border-radius: 10px; }
-    header b { font-size: 16px; color: var(--text-strong); letter-spacing: -.01em; font-family: Georgia, "Noto Serif KR", serif; }
-    header a { margin-left: auto; font-size: 13px; color: var(--brass); text-decoration: none; }
-
-    .hero { padding: 18px 0 26px; }
-    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
-    h1 { margin: 10px 0 10px; font-size: 30px; line-height: 1.25; color: var(--text-strong); letter-spacing: -.02em; font-family: "Noto Serif KR", Georgia, serif; }
-    h1 span { background: linear-gradient(90deg, var(--brass), var(--brass-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .lead { margin: 0; color: var(--muted); font-size: 15px; }
-    .games { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-    .games span { padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; color: var(--text); }
-
-    .panel {
-      background: linear-gradient(160deg, rgba(36, 33, 29, .95), rgba(29, 27, 24, .95));
-      border: 1px solid var(--line); border-radius: 20px; padding: 24px;
-      box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .7);
+    /* 상단 바 */
+    header { display: flex; align-items: center; gap: 12px; }
+    header img { width: 40px; height: 40px; border-radius: 11px; box-shadow: 0 8px 22px -8px rgba(222, 196, 134, .55); }
+    header b { font-size: 16px; color: var(--text-strong); letter-spacing: -.01em; font-family: var(--serif); }
+    header a.top {
+      margin-left: auto; font-size: 13px; color: var(--brass); text-decoration: none;
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong);
     }
-    .panel h2 { margin: 0 0 6px; font-size: 20px; color: var(--text-strong); letter-spacing: -.01em; }
-    .panel p.sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+    /* 히어로 */
+    .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; padding: 34px 0 30px; }
+    .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
+    h1 { margin: 12px 0 14px; font-size: clamp(30px, 5.4vw, 48px); line-height: 1.14; color: var(--text-strong); letter-spacing: -.025em; font-family: var(--serif); }
+    h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { margin: 0 0 22px; color: var(--muted); font-size: 16px; line-height: 1.7; }
+    .games { display: flex; flex-wrap: wrap; gap: 7px; }
+    .games span { padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; color: var(--text); }
+
+    /* 휴대폰 목업 (실제 앱 화면) */
+    .phones { position: relative; height: 540px; }
+    .phone {
+      position: absolute; width: 248px; aspect-ratio: 390 / 844; border-radius: 40px; padding: 9px;
+      background: linear-gradient(160deg, #2a2722, #15130f); border: 1px solid rgba(255, 255, 255, .08);
+      box-shadow: 0 40px 80px -28px rgba(0, 0, 0, .85), inset 0 0 0 1px rgba(255, 255, 255, .03);
+    }
+    .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 32px; display: block; }
+    .phone.a { left: 6px; top: 26px; transform: rotate(-6deg); }
+    .phone.b { right: 6px; top: 0; transform: rotate(5deg); }
+
+    /* 설치 패널 */
+    .panel {
+      max-width: 620px; margin: 0 auto;
+      background: linear-gradient(165deg, rgba(38, 35, 30, .96), rgba(27, 25, 22, .96));
+      border: 1px solid var(--line); border-radius: 24px; padding: 26px;
+      box-shadow: 0 34px 70px -34px rgba(0, 0, 0, .75);
+    }
+    .panel h2 { margin: 0 0 6px; font-size: 21px; color: var(--text-strong); letter-spacing: -.01em; font-family: var(--serif); }
+    .panel p.sub { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
 
     .btn {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; padding: 14px 18px; border-radius: 14px; border: 1px solid transparent;
-      background: linear-gradient(135deg, var(--brass), var(--brass-2)); color: #1a1408;
-      font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; text-decoration: none;
-      box-shadow: 0 12px 26px -12px rgba(222, 196, 134, .55);
+      width: 100%; padding: 15px 18px; border-radius: 16px; border: 1px solid transparent;
+      background: var(--grad); color: #1a1408;
+      font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; text-decoration: none;
+      box-shadow: 0 14px 30px -14px rgba(222, 196, 134, .6);
+      transition: transform .12s ease, box-shadow .2s ease;
     }
-    .btn:active { transform: translateY(1px); }
-    .btn.ghost { background: transparent; color: var(--text); border-color: var(--line-strong); box-shadow: none; font-weight: 600; }
+    .btn:active { transform: scale(.985); }
+    .btn.ghost { background: transparent; color: var(--text); border-color: var(--line-strong); box-shadow: none; font-weight: 600; font-size: 15px; }
     .btn + .btn { margin-top: 10px; }
 
     .steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
     .steps li {
       display: flex; gap: 14px; align-items: center;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
     }
     .steps .n {
       flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
       display: grid; place-items: center; font-weight: 800; font-size: 13px;
-      background: linear-gradient(135deg, var(--brass), var(--brass-2)); color: #1a1408;
+      background: var(--grad); color: #1a1408;
     }
     .steps b { color: var(--text-strong); }
 
     .qr-row { display: grid; grid-template-columns: 200px 1fr; gap: 22px; align-items: center; }
     .qr {
       width: 200px; height: 200px; padding: 12px; border-radius: 18px; background: #fff;
-      display: grid; place-items: center;
-      box-shadow: 0 16px 36px -18px rgba(0, 0, 0, .8);
-      transition: opacity .2s;
+      display: grid; place-items: center; box-shadow: 0 16px 36px -18px rgba(0, 0, 0, .8); transition: opacity .2s;
     }
     .qr svg { width: 100%; height: 100%; display: block; }
-    .qr-text { font-size: 13px; color: var(--muted); }
+    .qr-text { font-size: 13.5px; color: var(--muted); }
     .qr-text .url {
-      display: block; margin: 8px 0 12px; padding: 10px 12px; border-radius: 10px;
+      display: block; margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px;
       background: var(--surface); border: 1px solid var(--line); color: var(--brass);
       font-size: 12.5px; word-break: break-all;
     }
-    .copy { background: transparent; border: 1px solid var(--line-strong); color: var(--text); border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+    .copy { background: transparent; border: 1px solid var(--line-strong); color: var(--text); border-radius: 12px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; }
     .copy:hover { border-color: var(--brass); color: var(--brass); }
 
     .notice {
-      margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6;
+      margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.6;
       background: rgba(120, 70, 15, .22); border: 1px solid rgba(240, 184, 107, .35); color: #f6d9a8;
     }
     .done { text-align: center; }
     .done .check {
-      width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%;
-      display: grid; place-items: center; background: rgba(143, 192, 160, .14); color: var(--jade);
-      font-size: 30px; font-weight: 700;
+      width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 50%;
+      display: grid; place-items: center; background: rgba(143, 192, 160, .14); color: var(--jade); font-size: 30px; font-weight: 700;
     }
     .done h2 { margin: 0 0 6px; }
-    footer { margin-top: 28px; color: var(--faint); font-size: 12px; line-height: 1.7; text-align: center; }
 
+    /* 기능 */
+    .features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 46px; }
+    .feat { padding: 20px 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+    .feat .ic {
+      width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
+      background: rgba(222, 196, 134, .12); color: var(--brass); font-size: 18px; margin-bottom: 12px;
+    }
+    .feat b { display: block; margin: 0 0 4px; font-size: 15px; color: var(--text-strong); }
+    .feat small { color: var(--muted); font-size: 13px; line-height: 1.55; display: block; }
+
+    /* 자주 묻는 질문 */
+    .faq-title { margin: 46px 0 12px; font-size: 13px; letter-spacing: .14em; color: var(--brass); font-weight: 700; text-transform: uppercase; }
+    .faq { display: grid; gap: 10px; }
+    details { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 0 18px; }
+    summary { cursor: pointer; padding: 15px 0; font-weight: 700; color: var(--text-strong); list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; float: right; color: var(--brass); font-weight: 800; }
+    details[open] summary::after { content: "−"; }
+    details p { color: var(--muted); margin: 0 0 15px; font-size: 14px; line-height: 1.7; }
+
+    footer { margin-top: 36px; color: var(--faint); font-size: 12px; line-height: 1.7; text-align: center; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; gap: 26px; padding-top: 18px; }
+      .phones { height: 330px; max-width: 300px; margin: 0 auto; width: 100%; }
+      .phone { width: 180px; }
+      .phone.a { left: 0; top: 18px; }
+      .phone.b { right: 0; top: 0; }
+      .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 560px) {
-      h1 { font-size: 26px; }
+      h1 { font-size: 30px; }
+      .panel { padding: 22px 18px; }
       .qr-row { grid-template-columns: 1fr; justify-items: center; text-align: center; }
       .qr-text .url { text-align: left; }
+      .phones { display: none; }
     }
   </style>
 </head>
@@ -118,16 +173,22 @@
     <header>
       <img src="icons/icon-192.png" alt="" />
       <b>Board Masters</b>
-      <a href="./">웹에서 바로 하기 →</a>
+      <a class="top" href="./">웹에서 바로 하기</a>
     </header>
 
     <section class="hero">
-      <div class="eyebrow">Board Masters · 보드·카드게임 AI 대국</div>
-      <h1>바둑판과 화투패를<br><span>휴대폰 홈 화면에서</span></h1>
-      <p class="lead">설치하면 앱처럼 바로 열리고, 한 번 연 뒤에는 인터넷 없이도 대국할 수 있어요. 기보와 전적은 휴대폰 안에만 저장됩니다.</p>
-      <div class="games">
-        <span>오목</span><span>체스</span><span>장기</span><span>바둑</span>
-        <span>고스톱</span><span>블랙잭</span><span>원카드</span><span>텍사스 홀덤</span>
+      <div>
+        <div class="eyebrow">보드·카드게임 AI 대국</div>
+        <h1>바둑판과 화투패를<br><span>휴대폰 홈 화면에서</span></h1>
+        <p class="lead">설치하면 앱처럼 전체 화면으로 열리고, 한 번 연 뒤에는 인터넷 없이도 대국할 수 있어요. 기보와 전적은 휴대폰 안에만 저장됩니다.</p>
+        <div class="games">
+          <span>오목</span><span>체스</span><span>장기</span><span>바둑</span>
+          <span>고스톱</span><span>블랙잭</span><span>원카드</span><span>텍사스 홀덤</span>
+        </div>
+      </div>
+      <div class="phones" aria-hidden="true">
+        <div class="phone b"><img src="screenshots/phone-gomoku.jpg" alt="" loading="lazy" /></div>
+        <div class="phone a"><img src="screenshots/phone-lobby.jpg" alt="" loading="lazy" /></div>
       </div>
     </section>
 
@@ -192,9 +253,36 @@
       <button class="btn ghost" id="pc-install" hidden style="margin-top:18px">이 PC에도 앱으로 설치</button>
     </section>
 
+    <section class="features" aria-label="주요 기능">
+      <div class="feat"><div class="ic">♟</div><b>실력별 AI 대국</b><small>바둑은 18급부터 9단까지, 게임마다 원하는 수준을 골라 겨뤄요.</small></div>
+      <div class="feat"><div class="ic">⚡</div><b>바로 열리는 앱</b><small>주소창 없이 전체 화면으로, 아이콘을 누르면 곧장 시작해요.</small></div>
+      <div class="feat"><div class="ic">◎</div><b>인터넷 없이도</b><small>한 번 연 뒤에는 오프라인에서도 모든 게임을 할 수 있어요.</small></div>
+      <div class="feat"><div class="ic">🔒</div><b>기기 안에만 저장</b><small>기보와 전적은 이 휴대폰에만 남고, 밖으로 나가지 않아요.</small></div>
+    </section>
+
+    <div class="faq-title">자주 묻는 질문</div>
+    <section class="faq">
+      <details>
+        <summary>설치하면 무엇이 달라지나요?</summary>
+        <p>홈 화면 아이콘으로 열리고 주소창 없이 전체 화면으로 실행돼요. 한 번 연 뒤에는 인터넷이 없어도 대국할 수 있어요.</p>
+      </details>
+      <details>
+        <summary>설치 비용이나 앱 스토어 가입이 필요한가요?</summary>
+        <p>없어요. 브라우저에서 바로 설치하며 앱 스토어를 거치지 않아요. 모든 게임은 점수와 칩으로만 겨루고 실제 돈을 쓰지 않아요.</p>
+      </details>
+      <details>
+        <summary>기보와 전적은 어디에 저장되나요?</summary>
+        <p>이 기기의 브라우저 저장소에만 저장돼요. 다른 기기와 동기화되지 않으니, 기기를 바꾸면 기록이 옮겨지지 않아요.</p>
+      </details>
+      <details>
+        <summary>업데이트는 어떻게 받나요?</summary>
+        <p>새 버전이 준비되면 화면 아래에 알림이 떠요. 원할 때 <b>업데이트</b>를 누르면 적용돼요. 대국 도중에는 강제로 바뀌지 않아요.</p>
+      </details>
+    </section>
+
     <footer>
       Board Masters · 오목 · 체스 · 장기 · 바둑 · 고스톱 · 블랙잭 · 원카드 · 홀덤<br />
-      모든 게임은 점수·칩으로만 겨루며 실제 돈을 쓰지 않습니다. · Copyright © 2026 SNPE.Inc.
+      Copyright © 2026 SNPE.Inc. All rights reserved.
     </footer>
   </div>
 
