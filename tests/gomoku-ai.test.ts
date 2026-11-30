@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import {
   GOMOKU_SIZE,
   applyGomokuMove,
-  computeGomokuAIMove,
   createInitialGomokuState,
   type GomokuState,
 } from '../src/engines/gomoku.ts';
+import { computeGomokuAIMove } from '../src/engines/gomokuAi.ts';
 
 /** Build a position from (row, col) pairs played alternately starting with Black. */
 function play(moves: [number, number][], rank = 26): GomokuState {

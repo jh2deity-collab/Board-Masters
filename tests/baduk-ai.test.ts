@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 
 import {
   applyBadukMove,
-  computeBadukAIMove,
   createInitialBadukState,
   passBadukTurn,
   simulateBadukMove,
   type BadukCell,
   type BadukState,
 } from '../src/engines/baduk.ts';
+import { computeBadukAIMove } from '../src/engines/badukAi.ts';
 
 /** A state with the given stones ('X' Black, 'O' White, '.' empty) and White to move. */
 function fromRows(rows: string[], rank = 26, moveCount = 0): BadukState {

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 
 import {
   applyJanggiMove,
-  computeJanggiAIMove,
   createInitialJanggiState,
   type JanggiPiece,
   type JanggiState,
 } from '../src/engines/janggi.ts';
+import { computeJanggiAIMove } from '../src/engines/janggiAi.ts';
 import { RANK_MAX } from '../src/engines/rankLadder.ts';
 
 function customState(rank: number, pieces: [number, number, JanggiPiece][]): JanggiState {

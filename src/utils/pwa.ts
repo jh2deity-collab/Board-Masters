@@ -12,6 +12,12 @@ interface BeforeInstallPromptEvent extends Event {
 
 let deferred: BeforeInstallPromptEvent | null = null;
 
+// A newly downloaded version waits here until the player chooses to update.
+let waitingWorker: ServiceWorker | null = null;
+let applyingUpdate = false;
+const updateListeners = new Set<() => void>();
+const notifyUpdate = () => updateListeners.forEach((l) => l());
+
 /** Running inside the installed Android app (Capacitor WebView). */
 export const isNativeApp = () =>
   typeof window !== 'undefined' && Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
@@ -31,12 +37,56 @@ export function registerPWA() {
   });
   // The Android app ships its files inside the APK, so no service worker there.
   if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
+    const sw = navigator.serviceWorker;
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
-        /* offline support is optional */
-      });
+      sw.register(`${import.meta.env.BASE_URL}sw.js`)
+        .then((reg) => {
+          // A worker that finished installing while another version controls the page is an update.
+          const offer = (worker: ServiceWorker | null) => {
+            if (worker && sw.controller) {
+              waitingWorker = worker;
+              notifyUpdate();
+            }
+          };
+          offer(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const next = reg.installing;
+            next?.addEventListener('statechange', () => {
+              if (next.state === 'installed') offer(next);
+            });
+          });
+        })
+        .catch(() => {
+          /* offline support is optional */
+        });
+    });
+    // Reload only after the player chose to update, so a running game is not cut short.
+    let reloaded = false;
+    sw.addEventListener('controllerchange', () => {
+      if (applyingUpdate && !reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
     });
   }
+}
+
+/** Whether a downloaded update is waiting, and a function that applies it (reloads the page). */
+export function useAppUpdate() {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const l = () => force((n) => n + 1);
+    updateListeners.add(l);
+    return () => {
+      updateListeners.delete(l);
+    };
+  }, []);
+  const apply = () => {
+    if (!waitingWorker) return;
+    applyingUpdate = true;
+    waitingWorker.postMessage('SKIP_WAITING');
+  };
+  return { ready: waitingWorker !== null, apply };
 }
 
 const isStandalone = () =>

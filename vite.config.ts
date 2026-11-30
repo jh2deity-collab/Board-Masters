@@ -34,8 +34,14 @@ function serviceWorker(): Plugin {
 const CACHE = 'board-masters-${version}';
 const PRECACHE = ${JSON.stringify(files)};
 
+// A new version waits until the page asks for it (see src/utils/pwa.ts), so a game
+// in progress keeps the files it already loaded.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

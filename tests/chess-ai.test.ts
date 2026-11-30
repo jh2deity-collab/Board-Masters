@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 
 import {
   applyChessMove,
-  computeChessAIMove,
   createInitialChessState,
   type ChessCoord,
   type ChessState,
 } from '../src/engines/chess.ts';
+import { computeChessAIMove } from '../src/engines/chessAi.ts';
 import { CHESS_LEVEL_MAX } from '../src/engines/chessRank.ts';
 
 const sq = (s: string): ChessCoord => ({ row: 8 - Number(s[1]), col: s.charCodeAt(0) - 97 });

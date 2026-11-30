@@ -1,8 +1,12 @@
 import type { BoardGameId } from '../types/game';
-import { computeGomokuAIMove, type GomokuCoord, type GomokuState } from '../engines/gomoku';
-import { computeChessAIMove, type ChessMove, type ChessState } from '../engines/chess';
-import { computeJanggiAIMove, type JanggiMove, type JanggiState } from '../engines/janggi';
-import { computeBadukAIMove, type BadukCoord, type BadukState } from '../engines/baduk';
+import { type GomokuCoord, type GomokuState } from '../engines/gomoku';
+import { computeGomokuAIMove } from '../engines/gomokuAi';
+import { type ChessMove, type ChessState } from '../engines/chess';
+import { computeChessAIMove } from '../engines/chessAi';
+import { type JanggiMove, type JanggiState } from '../engines/janggi';
+import { computeJanggiAIMove } from '../engines/janggiAi';
+import { type BadukCoord, type BadukState } from '../engines/baduk';
+import { computeBadukAIMove } from '../engines/badukAi';
 
 export type AIGameState = GomokuState | ChessState | JanggiState | BadukState;
 export type AIMove = GomokuCoord | ChessMove | JanggiMove | BadukCoord | 'pass' | null;

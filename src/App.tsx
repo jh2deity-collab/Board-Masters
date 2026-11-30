@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { ChromeCtx } from './components/game/Chrome';
 import { CopyrightLine, LicenseDialog } from './components/LicenseDialog';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   ALL_GAME_IDS,
   Difficulty,
@@ -20,12 +21,15 @@ import {
 import { sound } from './utils/sound';
 import { Header } from './components/Header';
 import { Lobby } from './components/Lobby';
-import { GameWorkspace } from './components/GameWorkspace';
+// Game screens are loaded on first use, so the lobby opens without the game code.
+const GameWorkspace = lazy(() => import('./components/GameWorkspace').then((m) => ({ default: m.GameWorkspace })));
+const CardGameScreen = lazy(() => import('./cardgames/CardGameScreen').then((m) => ({ default: m.CardGameScreen })));
 import { StatsModal } from './components/StatsModal';
 import { ToastStack } from './components/Toast';
+import { UpdateBanner } from './components/UpdateBanner';
+import { useAppUpdate } from './utils/pwa';
 import { PieceDefs } from './components/pieces/Pieces';
 import { levelSpecFor } from './engines/ladders';
-import { CardGameScreen } from './cardgames/CardGameScreen';
 import { JanggiFormation } from './engines/janggi';
 
 export const App: React.FC = () => {
@@ -42,6 +46,7 @@ export const App: React.FC = () => {
   const [headerShown, setHeaderShown] = useState(false);
   const [headerPeek, setHeaderPeek] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const { ready: updateReady, apply: applyUpdate } = useAppUpdate();
 
   const pushToast = useCallback(
     (type: ToastMessage['type'], message: string) => {
@@ -211,6 +216,8 @@ export const App: React.FC = () => {
       )}
 
       <div className="flex-1">
+        <ErrorBoundary key={activeGame ?? 'lobby'} onReset={() => setActiveGame(null)}>
+        <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-sm text-slate-500" role="status">불러오는 중…</div>}>
         {activeGame === null ? (
           <Lobby
             stats={appData.stats}
@@ -251,6 +258,8 @@ export const App: React.FC = () => {
             onExit={() => setActiveGame(null)}
           />
         )}
+        </Suspense>
+        </ErrorBoundary>
       </div>
 
       <footer className={`border-t border-white/[0.05] ${activeGame === null ? 'lg:hidden' : 'hidden'}`}>
@@ -275,6 +284,7 @@ export const App: React.FC = () => {
         toasts={toasts}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
+      {updateReady && <UpdateBanner onUpdate={applyUpdate} />}
     </div>
     </ChromeCtx.Provider>
   );

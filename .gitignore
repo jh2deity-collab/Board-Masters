@@ -14,3 +14,8 @@ android/.gradle/
 *.jks
 *.keystore
 assets/
+
+# Test outputs
+test-results/
+playwright-report/
+.playwright-mcp/

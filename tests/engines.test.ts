@@ -3,34 +3,34 @@ import assert from 'node:assert/strict';
 
 import {
   applyGomokuMove,
-  computeGomokuAIMove,
   createInitialGomokuState,
   undoGomokuMove,
 } from '../src/engines/gomoku.ts';
+import { computeGomokuAIMove } from '../src/engines/gomokuAi.ts';
 
 import {
   applyChessMove,
-  computeChessAIMove,
   createInitialChessState,
   getLegalChessMoves,
   undoChessMove,
 } from '../src/engines/chess.ts';
+import { computeChessAIMove } from '../src/engines/chessAi.ts';
 
 import {
   applyJanggiMove,
-  computeJanggiAIMove,
   createInitialJanggiState,
   getLegalJanggiMovesForSquare,
   passJanggiTurn,
 } from '../src/engines/janggi.ts';
+import { computeJanggiAIMove } from '../src/engines/janggiAi.ts';
 
 import {
   applyBadukMove,
-  computeBadukAIMove,
   createInitialBadukState,
   passBadukTurn,
   simulateBadukMove,
 } from '../src/engines/baduk.ts';
+import { computeBadukAIMove } from '../src/engines/badukAi.ts';
 
 // --- GOMOKU TESTS ---
 test('Gomoku: detects 5-in-a-row win, rejects duplicate cell, and AI blocks 4-in-a-row', () => {
