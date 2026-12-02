@@ -19,3 +19,6 @@ assets/
 test-results/
 playwright-report/
 .playwright-mcp/
+
+# Desktop installer output
+release/

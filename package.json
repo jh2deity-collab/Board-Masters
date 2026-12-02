@@ -10,7 +10,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.ts\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "electron:start": "electron .",
+    "dist:win": "vite build && electron-builder --win msi"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -27,8 +29,43 @@
     "@types/react-dom": "^19.0.3",
     "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
     "vite": "^6.2.0"
+  },
+  "main": "electron/main.cjs",
+  "description": "Board Masters — 보드·카드게임 AI 대국 (Windows 설치형)",
+  "build": {
+    "appId": "com.snpe.boardmasters",
+    "productName": "Board Masters",
+    "copyright": "Copyright © 2026 SNPE.Inc.",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

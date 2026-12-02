@@ -18,9 +18,11 @@ let applyingUpdate = false;
 const updateListeners = new Set<() => void>();
 const notifyUpdate = () => updateListeners.forEach((l) => l());
 
-/** Running inside the installed Android app (Capacitor WebView). */
+/** Running inside an installed app: the Android app (Capacitor) or the Windows app (Electron). */
 export const isNativeApp = () =>
-  typeof window !== 'undefined' && Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+  typeof window !== 'undefined' &&
+  (Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) ||
+    /\bElectron\//.test(navigator.userAgent));
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
