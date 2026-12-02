@@ -195,9 +195,11 @@ interface DialogProps {
   label: string;
   children: React.ReactNode;
   width?: string;
+  /** false: clicking the dimmed background does not close the dialog (the player must choose). */
+  closeOnBackdrop?: boolean;
 }
 
-export const Dialog: React.FC<DialogProps> = ({ open, onClose, label, children, width = 'max-w-sm' }) => {
+export const Dialog: React.FC<DialogProps> = ({ open, onClose, label, children, width = 'max-w-sm', closeOnBackdrop = true }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -235,7 +237,7 @@ export const Dialog: React.FC<DialogProps> = ({ open, onClose, label, children, 
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[3px] animate-[fade-in_0.18s_ease-out]"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (closeOnBackdrop && e.target === e.currentTarget) onClose();
       }}
     >
       <div

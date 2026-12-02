@@ -30,7 +30,9 @@ import {
   settle,
   toSave,
 } from './engine';
-import { aiChooseAction, aiChooseFlip, aiGoStop, aiHint } from './ai';
+import { aiHint } from './ai';
+import { type CardAIResult, requestCardAI } from '../../utils/cardAiClient';
+import type { CardAIOp } from '../../workers/cardAi.worker';
 import { HwatuCard } from './HwatuCard';
 import { GostopRules } from './Rules';
 
@@ -264,15 +266,20 @@ const GostopGame: React.FC<CardGameProps> = ({
   useEffect(() => {
     if (state.phase === 'over') return;
     const ai = state.turn === 1;
+    const lv = levelRef.current;
     let delay = 0;
     let step: (() => GsState) | null = null;
+    // AI decisions are searched in the background now and applied when the animation delay ends.
+    let job: { op: CardAIOp; apply: (r: CardAIResult) => GsState } | null = null;
     switch (state.phase) {
       case 'play':
         if (ai)
-          step = () => {
-            const a = aiChooseAction(state, levelRef.current);
-            sound.play('place');
-            return playHand(state, a);
+          job = {
+            op: 'action',
+            apply: (r) => {
+              sound.play('place');
+              return playHand(state, r as HandAction);
+            },
           };
         delay = 760;
         break;
@@ -284,7 +291,7 @@ const GostopGame: React.FC<CardGameProps> = ({
         };
         break;
       case 'chooseFlip':
-        if (ai) step = () => chooseFlip(state, aiChooseFlip(state, levelRef.current));
+        if (ai) job = { op: 'flip', apply: (r) => chooseFlip(state, r as number) };
         delay = 600;
         break;
       case 'collect':
@@ -296,18 +303,39 @@ const GostopGame: React.FC<CardGameProps> = ({
         break;
       case 'goStop':
         if (ai)
-          step = () => {
-            const d = aiGoStop(state, levelRef.current);
-            sound.play(d === 'go' ? 'chip' : 'check');
-            return d === 'go' ? declareGo(state) : declareStop(state);
+          job = {
+            op: 'go',
+            apply: (r) => {
+              const d = r as 'go' | 'stop';
+              sound.play(d === 'go' ? 'chip' : 'check');
+              return d === 'go' ? declareGo(state) : declareStop(state);
+            },
           };
         delay = 950;
         break;
     }
-    if (!step) return;
-    const run = step;
-    const t = window.setTimeout(() => setState(run()), delay);
-    return () => window.clearTimeout(t);
+    if (!job && !step) return;
+
+    let alive = true;
+    let timer = 0;
+    const req = job ? requestCardAI(job.op, state, lv) : null;
+    const wait = new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, delay);
+    });
+    Promise.all([wait, req ? req.promise : null])
+      .then(([, result]) => {
+        if (!alive) return;
+        if (job) setState(job.apply(result as CardAIResult));
+        else if (step) setState(step());
+      })
+      .catch(() => {
+        /* a failed AI decision leaves the table as it is; the player can start a new game */
+      });
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      req?.cancel();
+    };
   }, [state]);
 
   /* ---------- banners for events ---------- */
@@ -1225,7 +1253,7 @@ const ResultPanel: React.FC<{
     : `더미가 다 떨어질 때까지 아무도 나지 못했습니다. 다음 판은 ×${nextStake(state)} 배판입니다.`;
 
   return (
-    <Dialog open={open} onClose={onClose} label="판 결과" width="max-w-md">
+    <Dialog open={open} onClose={onClose} label="판 결과" width="max-w-md" closeOnBackdrop={false}>
       <div className="relative px-7 pt-9 pb-5 text-center">
         <div className="absolute inset-x-0 -top-24 h-56 pointer-events-none" style={{ background: `radial-gradient(closest-side, ${tone.glow}, transparent)` }} />
         <div className="relative flex justify-center gap-1.5 mb-4">

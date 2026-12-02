@@ -65,3 +65,36 @@ test.describe('오목 대국', () => {
     await expect(page.getByRole('button', { name: 'H8' })).toBeDisabled();
   });
 });
+
+test.describe('고스톱 판 결과', () => {
+  test('결과 창은 배경을 눌러도 닫히지 않는다', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto('/');
+    await page.getByRole('button', { name: /고스톱 (시작|이어하기)/ }).click();
+
+    const dialog = page.getByRole('dialog', { name: '판 결과' });
+    // Play hand cards; when the 고·스톱 prompt appears, declare 스톱 to end the round quickly.
+    for (let i = 0; i < 300 && !(await dialog.isVisible().catch(() => false)); i++) {
+      if (await page.getByText('고 · 스톱 선택').isVisible().catch(() => false)) {
+        await page.keyboard.press('s');
+        await page.waitForTimeout(400);
+        continue;
+      }
+      const cards = page.getByRole('button', { name: /월/ });
+      for (let j = 0; j < (await cards.count()); j++) {
+        const card = cards.nth(j);
+        if (await card.isEnabled().catch(() => false)) {
+          await card.click({ timeout: 2000 }).catch(() => {});
+          break;
+        }
+      }
+      await page.waitForTimeout(350);
+    }
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+
+    // Clicking the dimmed background must not dismiss the result.
+    await page.mouse.click(5, 5);
+    await page.waitForTimeout(600);
+    await expect(dialog).toBeVisible();
+  });
+});
