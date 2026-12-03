@@ -12,7 +12,7 @@
     "test": "node --test \"tests/*.test.ts\"",
     "test:e2e": "playwright test",
     "electron:start": "electron .",
-    "dist:win": "vite build && electron-builder --win msi"
+    "dist:win": "vite build && electron-builder --win msi nsis"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -57,6 +57,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.png"
@@ -66,6 +72,16 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Board Masters",
+      "uninstallDisplayName": "Board Masters",
+      "artifactName": "Board-Masters-Setup-${version}.exe"
     }
   }
 }
