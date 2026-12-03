@@ -263,6 +263,85 @@ test('flip that matches two floor cards asks for a choice', () => {
   assert.ok(t.floor.includes(id(6, 2)));
 });
 
+/** Two 피 of the same month that score the same, from the deck (not assumed by slot). */
+const samePiPair = (month: number): [number, number] => {
+  const pi = CARDS.filter((c) => c.month === month && c.kind === 'pi' && c.piValue === 1).map((c) => c.id);
+  assert.ok(pi.length >= 2, 'month has two plain 피');
+  return [pi[0], pi[1]];
+};
+
+/** Player 0 has captured enough to score and holds one card: whatever it captures, that card is the last. */
+function lastCardState(opts: { caps0: number[]; pile: number[] }) {
+  const A = CARDS.find((c) => c.month === 5 && c.kind !== 'pi')!.id;
+  const B = CARDS.find((c) => c.month === 5 && c.id !== A && c.kind !== 'pi')!.id;
+  return {
+    s: makeState({ hands: [[B], [id(9, 2)]], floor: [A], pile: opts.pile, caps: [opts.caps0, []] }),
+    B,
+  };
+}
+
+test('마지막 패로 7점 이상을 내면 고·스톱 없이 바로 끝난다 (자동 스톱)', () => {
+  const gwang = CARDS.filter((c) => c.kind === 'gwang').map((c) => c.id); // 5 광 = 15점
+  const pile = CARDS.filter((c) => c.month === 10 && c.kind !== 'pi').map((c) => c.id).slice(0, 1).concat(id(11, 2), id(12, 2));
+  const { s, B } = lastCardState({ caps0: gwang, pile });
+  let t = playHand(s, { type: 'play', card: B });
+  t = flipCard(t);
+  if (t.phase === 'chooseFlip') t = chooseFlip(t, t.pending!.flipChoices[0]);
+  t = collect(t);
+  assert.equal(t.phase, 'over');
+  assert.equal(t.result?.kind, 'win');
+  assert.equal(t.result!.kind === 'win' && t.result.winner, 0);
+  assert.equal(t.result!.kind === 'win' && t.result.auto, true);
+});
+
+test('마지막 패로 7점 미만이면 나가리로 끝난다 (멈추지 않음)', () => {
+  const { s, B } = lastCardState({ caps0: [], pile: [id(10, 2), id(11, 2)] });
+  let t = playHand(s, { type: 'play', card: B });
+  t = flipCard(t);
+  if (t.phase === 'chooseFlip') t = chooseFlip(t, t.pending!.flipChoices[0]);
+  t = collect(t);
+  assert.equal(t.phase, 'over');
+  assert.equal(t.result?.kind, 'nagari');
+});
+
+test('같은 피 두 장: 손패로 낼 때 고르지 않고 하나를 자동으로 가져간다', () => {
+  const [a, b] = samePiPair(3);
+  const hand = CARDS.find((c) => c.month === 3 && c.id !== a && c.id !== b)!.id;
+  const s = makeState({ hands: [[hand], [id(9, 2)]], floor: [a, b], pile: [id(6, 3), id(8, 2)] });
+  // no target given: the engine picks the first of the two equal 피
+  const t = playHand(s, { type: 'play', card: hand });
+  assert.equal(t.phase, 'flip');
+  assert.equal(t.pending!.handTarget, a);
+  // the game lists only one such move, so the AI and the player see the same single choice
+  assert.equal(handActions(s).filter((x) => x.type === 'play' && x.card === hand).length, 1);
+});
+
+test('같은 피 두 장: 뒤집은 패가 맞을 때 선택창 없이 하나를 가져간다', () => {
+  const [a, b] = samePiPair(6);
+  const hand = CARDS.find((c) => c.month === 5)!.id;
+  const flipCardId = CARDS.find((c) => c.month === 6 && c.kind !== 'pi')!.id;
+  const s = makeState({ hands: [[hand], [id(9, 2)]], floor: [a, b], pile: [flipCardId, id(8, 2)] });
+  let t = playHand(s, { type: 'play', card: hand });
+  t = flipCard(t);
+  assert.notEqual(t.phase, 'chooseFlip');
+  assert.equal(t.phase, 'collect');
+  t = collect(t);
+  assert.ok(t.caps[0].includes(flipCardId));
+  assert.equal(t.caps[0].filter((c) => c === a || c === b).length, 1);
+});
+
+test('피와 쌍피가 맞을 때는 여전히 선택창이 뜬다', () => {
+  const double = CARDS.find((c) => c.kind === 'pi' && c.piValue === 2)!;
+  const m = double.month;
+  const plain = CARDS.find((c) => c.month === m && c.kind === 'pi' && c.piValue === 1)!.id;
+  const hand = CARDS.find((c) => c.month !== m && c.kind !== 'pi')!.id;
+  const flipCardId = CARDS.find((c) => c.month === m && c.kind !== 'pi')!.id;
+  const s = makeState({ hands: [[hand], [id(9, 2)]], floor: [plain, double.id], pile: [flipCardId, id(8, 2)] });
+  let t = playHand(s, { type: 'play', card: hand });
+  t = flipCard(t);
+  assert.equal(t.phase, 'chooseFlip');
+});
+
 test('폭탄: three in hand + one on the floor → take four, steal, ×2, two dummy turns', () => {
   const s = makeState({
     hands: [[id(7, 0), id(7, 1), id(7, 2), id(1, 0)], [id(9, 2), id(9, 3)]],
@@ -296,15 +375,25 @@ test('고 then 스톱 needs a higher score; pile exhausted without stop is 나�
   t = turn(t, { type: 'play', card: id(9, 2) });
   assert.equal(t.phase, 'play');
   assert.equal(t.turn, 0);
-  t = turn(t, { type: 'play', card: id(5, 2) }); // no new points → no decision
-  assert.equal(t.phase, 'play');
-  t = turn(t, { type: 'play', card: id(9, 3) }); // pile empty
+  t = turn(t, { type: 'play', card: id(5, 2) }); // last card of the player, 8 points → the round ends at once
   assert.equal(t.phase, 'over');
-  assert.equal(t.result?.kind, 'nagari');
+  assert.equal(t.result?.kind, 'win');
 
   // stop right away
   const t2 = declareStop(turn(s, { type: 'play', card: id(8, 1) }));
   assert.equal(t2.result?.kind, 'win');
+});
+
+test('pile exhausted while players still hold cards: 나가리 (below 7 points)', () => {
+  const s = makeState({
+    hands: [[id(5, 2), id(6, 0)], [id(9, 2), id(9, 3)]],
+    floor: [id(8, 2)],
+    pile: [id(10, 2)], // the last pile card is flipped by this move
+    caps: [[id(12, 3)], []],
+  });
+  const t = turn(s, { type: 'play', card: id(5, 2) });
+  assert.equal(t.phase, 'over');
+  assert.equal(t.result?.kind, 'nagari');
 });
 
 test('총통: four of a month in an opening hand wins at once', () => {

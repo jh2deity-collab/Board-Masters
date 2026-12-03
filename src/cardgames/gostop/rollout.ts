@@ -13,6 +13,7 @@ import {
   CARDS,
   CHAIN_PPEOK_BONUS,
   FIRST_PPEOK_BONUS,
+  interchangeable,
   type GsState,
   type HandAction,
   type Player,
@@ -364,7 +365,8 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
     if (others === 1) takeAll(f, fm);
     else if (others === 2) {
       const choices = fl.filter((id) => id !== F);
-      const t = pickFlip(f, F, choices);
+      // same-value 피: either one scores the same, the engine takes the first without asking
+      const t = interchangeable(choices[0], choices[1]) ? choices[0] : pickFlip(f, F, choices);
       takeOne(f, fm, F);
       takeOne(f, fm, t);
     } else if (others === 3) {
@@ -406,6 +408,16 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
     return;
   }
   const base = score(me).base;
+  // Last card played (no flip-only turns left): the round ends now, as in the engine.
+  if (f.hands[p].length === 0 && f.dummies[p] === 0) {
+    if (base >= WIN_THRESHOLD) settleFs(f, p);
+    else {
+      f.phase = 'over';
+      f.winner = -1;
+      f.total = 0;
+    }
+    return;
+  }
   if (base >= WIN_THRESHOLD && base > f.goScore[p]) {
     if (pileLeft === 0) settleFs(f, p);
     else f.phase = 'go';
@@ -614,7 +626,7 @@ export function senseChoose(f: Fs, k: Sense = SENSE): FsAction {
     const fl = f.floor[m];
     if (fl.length === 2) {
       consider(0, c, m, fl[0], false);
-      consider(0, c, m, fl[1], false);
+      if (!interchangeable(fl[0], fl[1])) consider(0, c, m, fl[1], false);
     } else consider(0, c, m, -1, fl.length === 0 && hm[m] === 3);
     if (hm[m] === 3 && fl.length === 1) consider(1, c, m, -1, false);
   }
@@ -635,7 +647,7 @@ export function senseRanked(f: Fs, k: Sense = SENSE): { a: FsAction; v: number }
     const fl = f.floor[m];
     if (fl.length === 2) {
       add({ kind: 0, card: c, month: m, target: fl[0], shake: false });
-      add({ kind: 0, card: c, month: m, target: fl[1], shake: false });
+      if (!interchangeable(fl[0], fl[1])) add({ kind: 0, card: c, month: m, target: fl[1], shake: false });
     } else add({ kind: 0, card: c, month: m, target: -1, shake: fl.length === 0 && hm[m] === 3 });
     if (hm[m] === 3 && fl.length === 1 && !bombed.includes(m)) {
       bombed.push(m);

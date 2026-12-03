@@ -453,6 +453,16 @@ export function floorMatches(s: GsState, m: number): number[] {
   return byMonth(s.floor, m);
 }
 
+/**
+ * Two cards that score exactly the same: both 피 of the same value (피 with 피, 쌍피 with 쌍피).
+ * Floor matches always share a month, so for these cards which one is taken makes no difference.
+ */
+export function interchangeable(a: number, b: number): boolean {
+  const x = CARDS[a];
+  const y = CARDS[b];
+  return x.kind === 'pi' && y.kind === 'pi' && x.piValue === y.piValue;
+}
+
 /** Every legal action for the player to move (phase 'play'). Shake variants are listed separately. */
 export function handActions(s: GsState): HandAction[] {
   if (s.phase !== 'play') return [];
@@ -465,7 +475,10 @@ export function handActions(s: GsState): HandAction[] {
   for (const id of hand) {
     const m = monthOf(id);
     if (fc[m] === 2) {
-      for (const t of byMonth(s.floor, m)) out.push({ type: 'play', card: id, target: t });
+      const targets = byMonth(s.floor, m);
+      // Interchangeable 피: one target is enough, the other would score identically
+      const picks = interchangeable(targets[0], targets[1]) ? targets.slice(0, 1) : targets;
+      for (const t of picks) out.push({ type: 'play', card: id, target: t });
     } else if (fc[m] === 0 && hc[m] === 3) {
       out.push({ type: 'play', card: id, shake: true });
       out.push({ type: 'play', card: id, shake: false });
@@ -521,8 +534,10 @@ export function playHand(state: GsState, action: HandAction): GsState {
     const matches = byMonth(s.floor, m);
     let target: number | null = null;
     if (matches.length === 2) {
-      if (action.target === undefined || !matches.includes(action.target)) throw new Error('choose a target');
-      target = action.target;
+      // Interchangeable 피 need no choice: a missing target means the first one
+      const pick = action.target ?? (interchangeable(matches[0], matches[1]) ? matches[0] : undefined);
+      if (pick === undefined || !matches.includes(pick)) throw new Error('choose a target');
+      target = pick;
     }
     if (action.shake) {
       if (!canShake(s, m)) throw new Error('shake not possible');
@@ -610,6 +625,7 @@ export function flipCard(state: GsState, forcedTop?: number): GsState {
   // Resolve the flipped card on its own (its month differs from the played card's here).
   const others = byMonth(s.floor, f).filter((id) => id !== F && !pend.captures.includes(id));
   if (others.length === 1) take([F, others[0]]);
+  else if (others.length === 2 && interchangeable(others[0], others[1])) take([F, others[0]]);
   else if (others.length === 2) {
     pend.flipChoices = others;
     s.pending = pend;
@@ -705,6 +721,15 @@ export function collect(state: GsState): GsState {
   }
 
   const base = scoreCaptures(s.caps[p]).base;
+  // The player who just moved has played their last card (no flip-only turns left): the round ends now.
+  // Reaching 7 points wins by an automatic stop; otherwise nobody wins and the round is 나가리.
+  if (s.hands[p].length === 0 && s.dummies[p] === 0) {
+    if (base >= WIN_THRESHOLD) return finish(s, p, true);
+    s.phase = 'over';
+    s.result = { kind: 'nagari' };
+    addLog(s, '마지막 패 · 나가리');
+    return s;
+  }
   const eligible = base >= WIN_THRESHOLD && base > s.goScore[p];
   if (eligible) {
     if (s.pile.length === 0) return finish(s, p, true);

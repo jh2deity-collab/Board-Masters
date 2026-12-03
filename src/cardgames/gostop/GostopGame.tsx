@@ -22,6 +22,7 @@ import {
   eventLabel,
   flipCard,
   floorMatches,
+  interchangeable,
   migrateState,
   monthOf,
   nextStake,
@@ -429,9 +430,15 @@ const GostopGame: React.FC<CardGameProps> = ({
       return;
     }
     setPrompt(null);
-    if (floorMatches(state, m).length === 2) {
+    const matches = floorMatches(state, m);
+    if (matches.length === 2 && !interchangeable(matches[0], matches[1])) {
       sound.play('click');
       setSelected(id);
+      return;
+    }
+    if (matches.length === 2) {
+      // Same-value 피 on the floor: either one scores the same, so take the first without asking
+      doPlay({ type: 'play', card: id, target: matches[0] });
       return;
     }
     doPlay({ type: 'play', card: id });

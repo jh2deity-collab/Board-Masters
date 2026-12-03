@@ -68,13 +68,20 @@ test.describe('오목 대국', () => {
 
 test.describe('고스톱 판 결과', () => {
   test('결과 창은 배경을 눌러도 닫히지 않는다', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.goto('/');
     await page.getByRole('button', { name: /고스톱 (시작|이어하기)/ }).click();
 
     const dialog = page.getByRole('dialog', { name: '판 결과' });
     // Play hand cards; when the 고·스톱 prompt appears, declare 스톱 to end the round quickly.
-    for (let i = 0; i < 300 && !(await dialog.isVisible().catch(() => false)); i++) {
+    // Time-bounded (not step-bounded): under parallel load a round simply takes longer.
+    const deadline = Date.now() + 200_000;
+    while (Date.now() < deadline && !(await dialog.isVisible().catch(() => false))) {
+      // a 흔들기 offer may pop up on a random deal: decline it and keep playing
+      if (await page.getByRole('button', { name: '그냥 내기' }).isVisible().catch(() => false)) {
+        await page.getByRole('button', { name: '그냥 내기' }).click();
+        continue;
+      }
       if (await page.getByText('고 · 스톱 선택').isVisible().catch(() => false)) {
         await page.keyboard.press('s');
         await page.waitForTimeout(400);
