@@ -721,18 +721,14 @@ export function collect(state: GsState): GsState {
   }
 
   const base = scoreCaptures(s.caps[p]).base;
-  // The player who just moved has played their last card (no flip-only turns left): the round ends now.
-  // Reaching 7 points wins by an automatic stop; otherwise nobody wins and the round is 나가리.
-  if (s.hands[p].length === 0 && s.dummies[p] === 0) {
-    if (base >= WIN_THRESHOLD) return finish(s, p, true);
-    s.phase = 'over';
-    s.result = { kind: 'nagari' };
-    addLog(s, '마지막 패 · 나가리');
-    return s;
-  }
+  // The mover has played their last card (no flip-only turns left). Reaching 7 points ends the round
+  // with an automatic stop; below 7 the round goes on while the opponent still holds cards.
+  const moverOut = s.hands[p].length === 0 && s.dummies[p] === 0;
+  if (moverOut && base >= WIN_THRESHOLD) return finish(s, p, true);
   const eligible = base >= WIN_THRESHOLD && base > s.goScore[p];
-  if (eligible) {
-    if (s.pile.length === 0) return finish(s, p, true);
+  // 7+ points with cards left in the deck: the player may 고 or 스톱. When the deck runs out without a
+  // stop, nobody wins and the round is 나가리 (handled below).
+  if (eligible && s.pile.length > 0) {
     s.phase = 'goStop';
     return s;
   }
@@ -742,7 +738,15 @@ export function collect(state: GsState): GsState {
     addLog(s, '나가리');
     return s;
   }
-  s.turn = o;
+  const oOut = s.hands[o].length === 0 && s.dummies[o] === 0;
+  if (moverOut && oOut) {
+    s.phase = 'over';
+    s.result = { kind: 'nagari' };
+    addLog(s, '모든 패 소진 · 나가리');
+    return s;
+  }
+  // a player with no cards left is skipped: the other keeps playing
+  s.turn = oOut ? p : o;
   s.turnNo++;
   s.phase = 'play';
   return s;
@@ -804,7 +808,8 @@ export function settle(s: GsState, winner: Player): Settlement {
   const goMult = goCount >= 3 ? 2 ** (goCount - 2) : 1;
   const shakeMult = 2 ** s.shakes[winner];
   const loserPi = piValueForBak(s.caps[loser]);
-  const piBak = w.pi > 0 && loserPi >= 1 && loserPi <= 5;
+  // 피박: the loser holds fewer than 7 피 (7 or more is exempt)
+  const piBak = w.pi > 0 && loserPi <= 6;
   const gwangBak = w.gwang > 0 && l.counts.gwang === 0;
   const meongBak = w.counts.yeol >= 7;
   const goBak = s.goCount[loser] > 0;

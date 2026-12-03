@@ -151,15 +151,17 @@ test('settlement: 고, 피박, 광박, 고박, 흔들기', () => {
   assert.equal(r.shakeMult, 2);
   assert.equal(r.total, 4 * 2 * 2 * 2 * 2);
 
-  // no 피박 when the loser has 6+ 피, none when they have 0
+  // 피박 applies while the loser holds fewer than 7 피 (0 included); 7 or more is exempt
   s.goCount = [0, 0];
   s.shakes = [0, 0];
-  s.caps[1] = [...pis(16).slice(10), id(12, 0)];
+  s.caps[1] = [...pis(16).slice(10), id(12, 0)]; // 6 피 + 1 광
   r = settle(s, 0);
-  assert.equal(r.piBak, false);
+  assert.equal(r.piBak, true);
   assert.equal(r.gwangBak, false);
-  s.caps[1] = [];
+  s.caps[1] = [...pis(17).slice(10)]; // 7 피
   assert.equal(settle(s, 0).piBak, false);
+  s.caps[1] = [];
+  assert.equal(settle(s, 0).piBak, true);
 
   // 멍박: winner with 7 열끗
   s.caps[0] = [id(2, 0), id(4, 0), id(5, 0), id(6, 0), id(7, 0), id(10, 0), id(12, 1)];
@@ -294,9 +296,18 @@ test('마지막 패로 7점 이상을 내면 고·스톱 없이 바로 끝난다
   assert.equal(t.result!.kind === 'win' && t.result.auto, true);
 });
 
-test('마지막 패로 7점 미만이면 나가리로 끝난다 (멈추지 않음)', () => {
+test('마지막 패로 7점 미만이어도 상대 패가 남아 있으면 계속 진행한다', () => {
   const { s, B } = lastCardState({ caps0: [], pile: [id(10, 2), id(11, 2)] });
   let t = playHand(s, { type: 'play', card: B });
+  t = flipCard(t);
+  if (t.phase === 'chooseFlip') t = chooseFlip(t, t.pending!.flipChoices[0]);
+  t = collect(t);
+  // player 0 is out, the opponent still holds a card: the round goes on with the opponent
+  assert.equal(t.phase, 'play');
+  assert.equal(t.turn, 1);
+  assert.equal(t.result, null);
+  // the opponent plays its last card too: both out, below 7 → 나가리
+  t = playHand(t, { type: 'play', card: id(9, 2) });
   t = flipCard(t);
   if (t.phase === 'chooseFlip') t = chooseFlip(t, t.pending!.flipChoices[0]);
   t = collect(t);
@@ -392,6 +403,14 @@ test('pile exhausted while players still hold cards: 나가리 (below 7 points)'
     caps: [[id(12, 3)], []],
   });
   const t = turn(s, { type: 'play', card: id(5, 2) });
+  assert.equal(t.phase, 'over');
+  assert.equal(t.result?.kind, 'nagari');
+});
+
+test('더미가 다 떨어질 때까지 아무도 스톱하지 않으면 7점 이상이어도 나가리', () => {
+  const fiveGwang = [id(1, 0), id(3, 0), id(8, 0), id(11, 0), id(12, 0)]; // 15점
+  const s = makeState({ hands: [[id(5, 2), id(6, 0)], [id(9, 2)]], floor: [], pile: [id(10, 2)], caps: [fiveGwang, []] });
+  const t = turn(s, { type: 'play', card: id(5, 2) }); // the last deck card is flipped: no one stopped
   assert.equal(t.phase, 'over');
   assert.equal(t.result?.kind, 'nagari');
 });

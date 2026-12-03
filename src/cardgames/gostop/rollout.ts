@@ -235,7 +235,7 @@ function settleFs(f: Fs, w: Player) {
   const goCount = f.goCount[w];
   const goMult = goCount >= 3 ? 2 ** (goCount - 2) : 1;
   let core = (base + goCount) * goMult * 2 ** f.shakes[w];
-  if (wPi > 0 && loserPi >= 1 && loserPi <= 5) core *= 2;
+  if (wPi > 0 && loserPi <= 6) core *= 2; // 피박: fewer than 7 피
   if (wG > 0 && ls.gwang === 0) core *= 2;
   if (wY >= 7) core *= 2;
   if (f.goCount[l] > 0) core *= 2;
@@ -408,19 +408,15 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
     return;
   }
   const base = score(me).base;
-  // Last card played (no flip-only turns left): the round ends now, as in the engine.
-  if (f.hands[p].length === 0 && f.dummies[p] === 0) {
-    if (base >= WIN_THRESHOLD) settleFs(f, p);
-    else {
-      f.phase = 'over';
-      f.winner = -1;
-      f.total = 0;
-    }
+  // Mirror of the engine: last card at 7+ ends the round; otherwise play goes on while cards remain.
+  const moverOut = f.hands[p].length === 0 && f.dummies[p] === 0;
+  if (moverOut && base >= WIN_THRESHOLD) {
+    settleFs(f, p);
     return;
   }
-  if (base >= WIN_THRESHOLD && base > f.goScore[p]) {
-    if (pileLeft === 0) settleFs(f, p);
-    else f.phase = 'go';
+  // 7+ points with cards left in the deck: 고/스톱 decision. An empty deck without a stop is 나가리.
+  if (base >= WIN_THRESHOLD && base > f.goScore[p] && pileLeft > 0) {
+    f.phase = 'go';
     return;
   }
   if (pileLeft === 0) {
@@ -429,7 +425,14 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
     f.total = 0;
     return;
   }
-  f.turn = o;
+  const oOut = f.hands[o].length === 0 && f.dummies[o] === 0;
+  if (moverOut && oOut) {
+    f.phase = 'over';
+    f.winner = -1;
+    f.total = 0;
+    return;
+  }
+  f.turn = oOut ? p : o;
   f.phase = 'play';
 }
 
