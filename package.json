@@ -12,7 +12,8 @@
     "test": "node --test \"tests/*.test.ts\"",
     "test:e2e": "playwright test",
     "electron:start": "electron .",
-    "dist:win": "vite build && electron-builder --win msi nsis"
+    "dist:win": "vite build && electron-builder --win msi nsis",
+    "release": "node scripts/release.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
