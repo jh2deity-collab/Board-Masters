@@ -315,6 +315,15 @@ test('마지막 패로 7점 미만이어도 상대 패가 남아 있으면 계�
   assert.equal(t.result?.kind, 'nagari');
 });
 
+test('턴 기록: 낸 패·뒤집은 패·획득한 패를 턴마다 남긴다', () => {
+  const hand = CARDS.find((c) => c.month === 5 && c.kind !== 'pi')!.id;
+  const flipId = CARDS.find((c) => c.month === 10 && c.kind !== 'pi')!.id;
+  const s = makeState({ hands: [[hand], [id(9, 2)]], floor: [], pile: [flipId, id(8, 2)] });
+  const t = turn(s, { type: 'play', card: hand });
+  assert.equal(t.history?.length, 1);
+  assert.deepEqual(t.history![0], { turn: s.turnNo, player: 0, played: [hand], flip: flipId, captured: [] });
+});
+
 test('마지막 턴에 낸 패와 뒤집은 패를 기록한다', () => {
   const hand = CARDS.find((c) => c.month === 5 && c.kind !== 'pi')!.id;
   const flipId = CARDS.find((c) => c.month === 10 && c.kind !== 'pi')!.id;
