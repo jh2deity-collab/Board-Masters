@@ -23,6 +23,11 @@ if (typeof Image !== 'undefined') {
   }
 }
 
+/** Small tag on the card that moved last (shared with the other card games). */
+export const RecentTag: React.FC = () => (
+  <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-10 rounded-full bg-amber-300 px-1.5 py-[1px] text-[9px] font-bold leading-none text-slate-950 shadow whitespace-nowrap">방금</span>
+);
+
 export interface PlayingCardProps {
   /** Omit (or set faceDown) to show the back. */
   card?: PlayingCardData | null;
@@ -30,6 +35,8 @@ export interface PlayingCardProps {
   /** Width class; height follows the 2:3 ratio. Default w-16. */
   className?: string;
   selected?: boolean;
+  /** The card that moved last: gold ring and a "방금" tag. */
+  recent?: boolean;
   /** Dim the card (e.g. not playable right now). */
   dimmed?: boolean;
   onClick?: () => void;
@@ -41,6 +48,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   faceDown,
   className = 'w-16',
   selected,
+  recent,
   dimmed,
   onClick,
   title,
@@ -60,11 +68,12 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         aria-hidden
         className="pointer-events-none absolute inset-0 rounded-[8%] ring-1 ring-black/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0)_36%,rgba(0,0,0,0)_70%,rgba(0,0,0,0.07)_100%)]"
       />
+      {recent && <RecentTag />}
     </>
   );
 
   const frame = `relative aspect-[2/3] shrink-0 rounded-[8%] transition-all duration-200 shadow-[0_1px_2px_rgba(0,0,0,0.35),0_8px_18px_-8px_rgba(0,0,0,0.65)] ${
-    selected ? '-translate-y-3 ring-2 ring-cyan-300 ring-offset-2 ring-offset-transparent' : ''
+    selected ? '-translate-y-3 ring-2 ring-cyan-300 ring-offset-2 ring-offset-transparent' : recent ? 'ring-2 ring-amber-300 ring-offset-1 ring-offset-transparent shadow-[0_0_18px_rgba(252,211,77,0.5)]' : ''
   } ${dimmed ? 'opacity-45 saturate-50' : ''} ${className}`;
 
   if (onClick) {

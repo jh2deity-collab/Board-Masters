@@ -315,6 +315,14 @@ test('마지막 패로 7점 미만이어도 상대 패가 남아 있으면 계�
   assert.equal(t.result?.kind, 'nagari');
 });
 
+test('마지막 턴에 낸 패와 뒤집은 패를 기록한다', () => {
+  const hand = CARDS.find((c) => c.month === 5 && c.kind !== 'pi')!.id;
+  const flipId = CARDS.find((c) => c.month === 10 && c.kind !== 'pi')!.id;
+  const s = makeState({ hands: [[hand], [id(9, 2)]], floor: [], pile: [flipId, id(8, 2)] });
+  const t = turn(s, { type: 'play', card: hand });
+  assert.deepEqual([...(t.lastPlayed ?? [])].sort(), [hand, flipId].sort());
+});
+
 test('같은 피 두 장: 손패로 낼 때 고르지 않고 하나를 자동으로 가져간다', () => {
   const [a, b] = samePiPair(3);
   const hand = CARDS.find((c) => c.month === 3 && c.id !== a && c.id !== b)!.id;

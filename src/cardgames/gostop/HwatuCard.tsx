@@ -142,6 +142,8 @@ export interface HwatuCardProps {
   selected?: boolean;
   /** Brass glow: "this one is playable / matches". */
   glow?: boolean;
+  /** The card that moved last: gold ring and a "방금" tag. */
+  recent?: boolean;
   dimmed?: boolean;
   onClick?: () => void;
   onHover?: (on: boolean) => void;
@@ -159,6 +161,7 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
   className = 'w-14',
   selected,
   glow,
+  recent,
   dimmed,
   onClick,
   onHover,
@@ -170,9 +173,14 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
   const back = faceDown || id === null || id === undefined;
   const label = back ? '뒷면' : hwatuLabel(id!);
   const body = (
-    <svg viewBox="0 0 100 160" className="w-full h-full block" role="img" aria-label={label}>
-      {back ? <CardBack /> : <CardFront c={CARDS[id!]} />}
-    </svg>
+    <>
+      <svg viewBox="0 0 100 160" className="w-full h-full block" role="img" aria-label={label}>
+        {back ? <CardBack /> : <CardFront c={CARDS[id!]} />}
+      </svg>
+      {recent && !back && (
+        <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-10 rounded-full bg-amber-300 px-1.5 py-[1px] text-[9px] font-bold leading-none text-slate-950 shadow whitespace-nowrap">방금</span>
+      )}
+    </>
   );
   const frame = `relative aspect-[5/8] shrink-0 rounded-[9%] transition-[transform,box-shadow,opacity,filter] duration-200 ${
     selected
@@ -180,7 +188,7 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
       : glow
         ? 'shadow-[0_0_0_2px_rgba(222,196,134,0.85),0_0_16px_2px_rgba(222,196,134,0.35),0_6px_14px_-6px_rgba(0,0,0,0.6)]'
         : 'shadow-[0_1px_2px_rgba(0,0,0,0.45),0_6px_14px_-6px_rgba(0,0,0,0.65)]'
-  } ${dimmed ? 'opacity-50 saturate-[0.6]' : ''} ${className}`;
+  } ${recent && !selected ? 'ring-2 ring-amber-300 ring-offset-1 ring-offset-transparent shadow-[0_0_18px_rgba(252,211,77,0.5)]' : ''} ${dimmed ? 'opacity-50 saturate-[0.6]' : ''} ${className}`;
 
   if (onClick) {
     return (

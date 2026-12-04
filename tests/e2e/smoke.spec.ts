@@ -82,7 +82,8 @@ test.describe('고스톱 판 결과', () => {
         await page.getByRole('button', { name: '그냥 내기' }).click();
         continue;
       }
-      if (await page.getByText('고 · 스톱 선택').isVisible().catch(() => false)) {
+      // the 고/스톱 prompt (buttons 고 and 스톱): declare 스톱
+      if (await page.getByRole('button', { name: /^스톱/ }).isVisible().catch(() => false)) {
         await page.keyboard.press('s');
         await page.waitForTimeout(400);
         continue;

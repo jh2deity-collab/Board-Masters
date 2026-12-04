@@ -32,8 +32,7 @@ import {
   toSave,
 } from './engine';
 import { aiHint } from './ai';
-import { type CardAIResult, requestCardAI } from '../../utils/cardAiClient';
-import type { CardAIOp } from '../../workers/cardAi.worker';
+import { type CardAIJob, type CardAIResult, requestCardAI } from '../../utils/cardAiClient';
 import { HwatuCard } from './HwatuCard';
 import { GostopRules } from './Rules';
 
@@ -271,12 +270,12 @@ const GostopGame: React.FC<CardGameProps> = ({
     let delay = 0;
     let step: (() => GsState) | null = null;
     // AI decisions are searched in the background now and applied when the animation delay ends.
-    let job: { op: CardAIOp; apply: (r: CardAIResult) => GsState } | null = null;
+    let job: { request: CardAIJob; apply: (r: CardAIResult) => GsState } | null = null;
     switch (state.phase) {
       case 'play':
         if (ai)
           job = {
-            op: 'action',
+            request: { kind: 'gostop.action', state, level: lv },
             apply: (r) => {
               sound.play('place');
               return playHand(state, r as HandAction);
@@ -292,7 +291,7 @@ const GostopGame: React.FC<CardGameProps> = ({
         };
         break;
       case 'chooseFlip':
-        if (ai) job = { op: 'flip', apply: (r) => chooseFlip(state, r as number) };
+        if (ai) job = { request: { kind: 'gostop.flip', state, level: lv }, apply: (r) => chooseFlip(state, r as number) };
         delay = 600;
         break;
       case 'collect':
@@ -305,7 +304,7 @@ const GostopGame: React.FC<CardGameProps> = ({
       case 'goStop':
         if (ai)
           job = {
-            op: 'go',
+            request: { kind: 'gostop.go', state, level: lv },
             apply: (r) => {
               const d = r as 'go' | 'stop';
               sound.play(d === 'go' ? 'chip' : 'check');
@@ -319,7 +318,7 @@ const GostopGame: React.FC<CardGameProps> = ({
 
     let alive = true;
     let timer = 0;
-    const req = job ? requestCardAI(job.op, state, lv) : null;
+    const req = job ? requestCardAI(job.request) : null;
     const wait = new Promise<void>((resolve) => {
       timer = window.setTimeout(resolve, delay);
     });
@@ -497,6 +496,8 @@ const GostopGame: React.FC<CardGameProps> = ({
   const floorGroups = useMemo(() => groupFloor(state.floor), [state.floor]);
   const floorMonths = useMemo(() => new Set(state.floor.map(monthOf)), [state.floor]);
   const capturing = state.phase === 'collect' ? new Set(state.pending?.captures ?? []) : new Set<number>();
+  // the card(s) that moved last: the placed hand card(s) and the flipped card
+  const lastMoved = new Set(state.lastPlayed ?? []);
   const flipChoices = choosingFlip ? new Set(state.pending?.flipChoices ?? []) : new Set<number>();
   const targetMonth = selected !== null ? monthOf(selected) : null;
   const lit = targetMonth ?? (myTurn ? hoverMonth : null);
@@ -581,7 +582,7 @@ const GostopGame: React.FC<CardGameProps> = ({
           </div>
         </div>
       </div>
-      <CaptureStrip groups={theirs.groups} score={theirs.score} reg={reg} tone="ai" />
+      <CaptureStrip groups={theirs.groups} score={theirs.score} reg={reg} tone="ai" lastMoved={lastMoved} />
 
       {/* Floor */}
       <div className="relative flex-1 min-h-[120px] sm:min-h-[210px] flex items-center gap-2.5 sm:gap-5 py-1 sm:py-2">
@@ -641,6 +642,7 @@ const GostopGame: React.FC<CardGameProps> = ({
                       onClick={clickable ? () => onFloorClick(id) : undefined}
                       glow={glowMonth || flipChoices.has(id) || capturing.has(id)}
                       selected={capturing.has(id)}
+                      recent={lastMoved.has(id) && !capturing.has(id)}
                       className={`w-[clamp(36px,11vw,46px)] sm:w-[52px] lg:w-[60px] ${i ? (choosing ? 'ml-1.5' : '-ml-[clamp(24px,7.4vw,30px)] sm:-ml-[34px] lg:-ml-[38px]') : ''} ${
                         clickable || hinted ? 'gs-breathe rounded-[9%]' : ''
                       }`}
@@ -687,7 +689,7 @@ const GostopGame: React.FC<CardGameProps> = ({
           shakes={state.shakes[0]}
         />
         <div className="flex-1 min-w-0">
-          <CaptureStrip groups={mine.groups} score={mine.score} reg={reg} tone="me" />
+          <CaptureStrip groups={mine.groups} score={mine.score} reg={reg} tone="me" lastMoved={lastMoved} />
         </div>
       </div>
 
@@ -926,7 +928,8 @@ const CaptureStrip: React.FC<{
   score: ReturnType<typeof scoreCaptures>;
   reg: (key: string) => (el: HTMLElement | null) => void;
   tone: 'me' | 'ai';
-}> = ({ groups, score, reg, tone }) => {
+  lastMoved: Set<number>;
+}> = ({ groups, score, reg, tone, lastMoved }) => {
   const pts = categoryPoints(score);
   return (
     <div className="flex flex-wrap items-stretch gap-1 sm:gap-2" aria-label={tone === 'me' ? '내가 딴 패' : '상대가 딴 패'}>
@@ -961,6 +964,7 @@ const CaptureStrip: React.FC<{
                     id={id}
                     elRef={reg(`c${id}`)}
                     title={CARDS[id].label}
+                    recent={lastMoved.has(id)}
                     style={{ zIndex: i + 1 }}
                     className={`w-[21px] sm:w-[34px] lg:w-[40px] transition-[margin,transform] duration-200 hover:-translate-y-1 ${
                       i ? `${overlapClass(k, ids.length)} group-hover/tray:-ml-[6px]` : ''

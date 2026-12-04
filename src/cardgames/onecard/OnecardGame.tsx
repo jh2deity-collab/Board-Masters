@@ -27,7 +27,8 @@ import {
   topCard,
   validateState,
 } from './engine';
-import { aiCatches, aiDeclares, chooseAIMove } from './ai';
+import { aiCatches, aiDeclares, type AIMove } from './ai';
+import { requestCardAI } from '../../utils/cardAiClient';
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                            */
@@ -290,16 +291,31 @@ const OnecardGame: React.FC<CardGameProps> = ({
     const seq = game.seq;
     const prevWasSame = game.last?.seat === game.current;
     const delay = game.chain ? 520 + Math.random() * 200 : (prevWasSame ? 620 : 820) + Math.random() * 380;
-    const t = window.setTimeout(() => {
-      const g = gameRef.current;
-      if (g.seq !== seq || g.over || g.pendingCall !== null) return;
-      const seat = g.current;
-      const m = chooseAIMove(g, seat, levelRef.current);
-      const next =
-        m.type === 'play' ? playCard(g, seat, m.index, m.suit) : m.type === 'pass' || g.chain ? endChain(g, seat) : drawCards(g, seat);
-      commit(g, next);
-    }, delay);
-    return () => window.clearTimeout(t);
+    // the move is searched in the background now and applied when the thinking delay ends
+    const seat = game.current;
+    const req = requestCardAI({ kind: 'onecard.move', state: gameRef.current, seat, level: levelRef.current });
+    let alive = true;
+    let timer = 0;
+    const wait = new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, delay);
+    });
+    Promise.all([wait, req.promise])
+      .then(([, result]) => {
+        const g = gameRef.current;
+        if (!alive || g.seq !== seq || g.over || g.pendingCall !== null) return;
+        const m = result as AIMove;
+        const next =
+          m.type === 'play' ? playCard(g, seat, m.index, m.suit) : m.type === 'pass' || g.chain ? endChain(g, seat) : drawCards(g, seat);
+        commit(g, next);
+      })
+      .catch(() => {
+        /* a failed AI move leaves the table as it is */
+      });
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      req.cancel();
+    };
   }, [aiTurn, game.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------------- 원카드 call windows ---------------- */
@@ -641,7 +657,7 @@ const OnecardGame: React.FC<CardGameProps> = ({
                     } as React.CSSProperties
                   }
                 >
-                  <PlayingCard card={c} className="w-full" />
+                  <PlayingCard card={c} className="w-full" recent={isTop} />
                 </div>
               );
             })}

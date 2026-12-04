@@ -110,7 +110,8 @@ const DealtCard: React.FC<{
   flip?: boolean;
   className: string;
   dimmed?: boolean;
-}> = ({ dealt, roundId, shoeRef, seen, faceDown, flip, className, dimmed }) => {
+  recent?: boolean;
+}> = ({ dealt, roundId, shoeRef, seen, faceDown, flip, className, dimmed, recent }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const key = `${roundId}:${dealt.seq}`;
@@ -148,11 +149,11 @@ const DealtCard: React.FC<{
             <PlayingCard faceDown className="w-full" />
           </div>
           <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
-            <PlayingCard card={dealt.c} className="w-full" dimmed={dimmed} />
+            <PlayingCard card={dealt.c} className="w-full" dimmed={dimmed} recent={recent} />
           </div>
         </div>
       ) : (
-        <PlayingCard card={dealt.c} faceDown={faceDown} className="w-full" dimmed={dimmed} />
+        <PlayingCard card={dealt.c} faceDown={faceDown} className="w-full" dimmed={dimmed} recent={recent} />
       )}
     </div>
   );
@@ -533,6 +534,7 @@ const BlackjackGame: React.FC<CardGameProps> = ({ gameId, savedSession, onSaveSe
               roundId={round.id}
               shoeRef={shoeRef}
               seen={seen}
+              recent={d.seq === round.seq}
               className={`${dealerW} ${i > 0 ? dealerOverlap : ''}`}
               flip={i === 1 ? holeUp : undefined}
             />
@@ -593,6 +595,7 @@ const BlackjackGame: React.FC<CardGameProps> = ({ gameId, savedSession, onSaveSe
               roundId={round.id}
               shoeRef={shoeRef}
               seen={seen}
+              recent={d.seq === round.seq}
               className={`${cardW} ${i > 0 ? overlap : ''} ${h.doubled && i === 2 ? 'rotate-[7deg] translate-y-1.5' : ''}`}
             />
           ))}

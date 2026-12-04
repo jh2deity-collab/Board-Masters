@@ -26,7 +26,8 @@ import {
   type PlayerAction,
   type Seat,
 } from './engine';
-import { decideAI, drawText, estimateEquity } from './ai';
+import { drawText, estimateEquity } from './ai';
+import { requestCardAI } from '../../utils/cardAiClient';
 import { className as startingName, preflopPercentile } from './preflop';
 import { BetChips, CardSlot, ChipEmblem, HandRecapCard, HoldemStyles, SeatPlate, TableCard, Toggle, fmt } from './TableParts';
 
@@ -181,13 +182,26 @@ const HoldemGame: React.FC<CardGameProps> = ({
     const legal = legalActions(h)!;
     const big = legal.callAmount > h.bb * 4 || h.street === 'river';
     const delay = 520 + Math.random() * 650 + (big ? 450 : 0);
-    const t = window.setTimeout(() => {
-      const a = decideAI(h, levelRef.current, { profile: match.profile[0] });
-      setThinking(false);
-      act(a);
-    }, delay);
+    // the decision is computed in the background now and applied when the thinking delay ends
+    const req = requestCardAI({ kind: 'holdem.decide', hand: h, level: levelRef.current, opts: { profile: match.profile[0] } });
+    let alive = true;
+    let timer = 0;
+    const wait = new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, delay);
+    });
+    Promise.all([wait, req.promise])
+      .then(([, a]) => {
+        if (!alive) return;
+        setThinking(false);
+        act(a as PlayerAction);
+      })
+      .catch(() => {
+        if (alive) setThinking(false);
+      });
     return () => {
-      window.clearTimeout(t);
+      alive = false;
+      window.clearTimeout(timer);
+      req.cancel();
       setThinking(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -278,6 +292,8 @@ const HoldemGame: React.FC<CardGameProps> = ({
 
   /* ---------------- derived view ---------------- */
   const board = h.board.slice(0, shown);
+  // the cards revealed on the current street are the most recent ones on the board
+  const newestFrom = h.street === 'flop' ? 0 : h.street === 'turn' ? 3 : h.street === 'river' ? 4 : -1;
   const me = h.seats[0];
   const ai = h.seats[1];
   const r = h.result;
@@ -406,6 +422,7 @@ const HoldemGame: React.FC<CardGameProps> = ({
                 card={board[i]}
                 size={BOARD_SIZE}
                 anim="deal"
+                recent={newestFrom >= 0 && i >= newestFrom && !showdown}
                 highlight={showHighlight && highlight.has(board[i])}
                 dim={showHighlight && !highlight.has(board[i])}
               />

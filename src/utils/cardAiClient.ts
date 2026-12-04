@@ -1,14 +1,12 @@
-import type { GsState, HandAction } from '../cardgames/gostop/engine';
-import { aiChooseAction, aiChooseFlip, aiGoStop } from '../cardgames/gostop/ai';
-import type { CardAIOp } from '../workers/cardAi.worker';
+import { computeCardAI, type CardAIJob, type CardAIResult } from './cardAiCompute';
 
 /*
- * Client for card-game AI decisions. The search runs in a worker; one decision at a time.
- * A cancelled request terminates the worker, so a stale search never delays the next one.
- * Falls back to the main thread where workers are unavailable.
+ * Client for card-game AI decisions (고스톱, 원카드, 텍사스 홀덤). The search runs in a worker;
+ * one decision at a time. A cancelled request terminates the worker, so a stale search never
+ * delays the next one. Falls back to the main thread where workers are unavailable.
  */
 
-export type CardAIResult = HandAction | number | 'go' | 'stop';
+export type { CardAIJob, CardAIResult };
 
 interface Pending {
   id: number;
@@ -54,18 +52,12 @@ function getWorker(): Worker | null {
   }
 }
 
-function computeNow(op: CardAIOp, state: GsState, level: number): CardAIResult {
-  if (op === 'action') return aiChooseAction(state, level);
-  if (op === 'flip') return aiChooseFlip(state, level);
-  return aiGoStop(state, level);
-}
-
 export interface CardAIRequest {
   promise: Promise<CardAIResult>;
   cancel: () => void;
 }
 
-export function requestCardAI(op: CardAIOp, state: GsState, level: number): CardAIRequest {
+export function requestCardAI(job: CardAIJob): CardAIRequest {
   const w = getWorker();
   if (!w) {
     // Main-thread fallback: the search is synchronous, so it runs once the caller awaits it.
@@ -74,7 +66,7 @@ export function requestCardAI(op: CardAIOp, state: GsState, level: number): Card
       window.setTimeout(() => {
         if (cancelled) return;
         try {
-          resolve(computeNow(op, state, level));
+          resolve(computeCardAI(job));
         } catch (err) {
           reject(err instanceof Error ? err : new Error(String(err)));
         }
@@ -87,10 +79,10 @@ export function requestCardAI(op: CardAIOp, state: GsState, level: number): Card
   const id = nextId++;
   const promise = new Promise<CardAIResult>((resolve, reject) => {
     pending = { id, resolve, reject };
-    w.postMessage({ id, op, state, level });
+    w.postMessage({ id, job });
   }).catch((err: Error) => {
     // Worker died mid-search: compute on the main thread instead.
-    if (workerBroken) return computeNow(op, state, level);
+    if (workerBroken) return computeCardAI(job);
     throw err;
   });
   return {

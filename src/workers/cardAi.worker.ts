@@ -1,14 +1,9 @@
-import type { GsState, HandAction } from '../cardgames/gostop/engine';
-import { aiChooseAction, aiChooseFlip, aiGoStop } from '../cardgames/gostop/ai';
+import { computeCardAI, type CardAIJob } from '../utils/cardAiCompute';
 
-/** Runs 고스톱 AI decisions off the UI thread, so a deep search never freezes the table. */
-export type CardAIOp = 'action' | 'flip' | 'go';
-
+/** Runs card-game AI decisions (고스톱, 원카드, 텍사스 홀덤) off the UI thread. */
 interface Request {
   id: number;
-  op: CardAIOp;
-  state: GsState;
-  level: number;
+  job: CardAIJob;
 }
 
 const ctx = self as unknown as {
@@ -17,13 +12,9 @@ const ctx = self as unknown as {
 };
 
 ctx.onmessage = (e: MessageEvent<Request>) => {
-  const { id, op, state, level } = e.data;
+  const { id, job } = e.data;
   try {
-    let result: HandAction | number | 'go' | 'stop';
-    if (op === 'action') result = aiChooseAction(state, level);
-    else if (op === 'flip') result = aiChooseFlip(state, level);
-    else result = aiGoStop(state, level);
-    ctx.postMessage({ id, ok: true, result });
+    ctx.postMessage({ id, ok: true, result: computeCardAI(job) });
   } catch (err) {
     ctx.postMessage({ id, ok: false, error: err instanceof Error ? err.message : String(err) });
   }

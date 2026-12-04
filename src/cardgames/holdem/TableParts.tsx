@@ -36,13 +36,14 @@ export const TableCard: React.FC<{
   dim?: boolean;
   anim?: 'deal' | 'flip' | null;
   delay?: number;
-}> = ({ card, faceDown, size, highlight, dim, anim, delay = 0 }) => (
+  recent?: boolean;
+}> = ({ card, faceDown, size, highlight, dim, anim, delay = 0, recent }) => (
   <div
     className={`relative shrink-0 transition-transform duration-300 ${highlight ? '-translate-y-1.5' : ''} ${anim === 'deal' ? 'hd-deal' : anim === 'flip' ? 'hd-flip' : ''}`}
     style={{ animationDelay: `${delay}ms` }}
   >
     <div className={highlight ? 'hd-win' : ''}>
-      <PlayingCard card={card == null || faceDown ? null : toPlayingCard(card)} faceDown={faceDown} className={size} dimmed={dim} />
+      <PlayingCard card={card == null || faceDown ? null : toPlayingCard(card)} faceDown={faceDown} className={size} dimmed={dim} recent={recent} />
     </div>
   </div>
 );

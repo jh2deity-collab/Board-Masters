@@ -288,6 +288,8 @@ export interface GsState {
   events: GsEvent[];
   eventSeq: number;
   result: GsResult | null;
+  /** Cards placed (hand card, or the three of a bomb) and the flipped card in the last finished turn. */
+  lastPlayed?: number[];
 }
 
 export type HandAction =
@@ -408,6 +410,7 @@ export function createGame(rand: () => number = Math.random, leader: Player = 0,
     events: [],
     eventSeq: 0,
     result: null,
+    lastPlayed: [],
   };
   // 총통: four of a month in an opening hand wins on the spot.
   for (const p of [leader, (1 - leader) as Player]) {
@@ -709,6 +712,7 @@ export function collect(state: GsState): GsState {
   const evNames = pend.events.map(eventLabel).filter(Boolean);
   addLog(s, parts.join(' · ') + (evNames.length ? ` — ${evNames.join(', ')}` : ''));
 
+  s.lastPlayed = [...pend.laid, ...(pend.flip !== null ? [pend.flip] : [])];
   s.events = pend.events;
   s.eventSeq++;
   s.pending = null;
