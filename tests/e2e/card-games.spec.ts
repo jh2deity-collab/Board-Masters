@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { seedRandom } from './seed';
 
 /*
  * Card games: each table starts, the AI plays in the background, and the card that moved
@@ -11,6 +12,7 @@ test.describe('원카드', () => {
   test('게임이 시작되고 버림 패의 마지막 카드에 "방금" 표시가 붙는다', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
+    await seedRandom(page, 1);
     await page.goto('/');
     await page.getByRole('button', { name: /원카드 (시작|이어하기)/ }).click();
     await expect(recent(page)).toBeVisible({ timeout: 10_000 });
@@ -25,6 +27,7 @@ test.describe('텍사스 홀덤', () => {
     test.setTimeout(240_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
+    await seedRandom(page, 1);
     await page.goto('/');
     await page.getByRole('button', { name: /텍사스 홀덤 (시작|이어하기)/ }).click();
 
@@ -49,6 +52,7 @@ test.describe('블랙잭', () => {
   test('베팅 후 딜하면 가장 최근에 받은 카드에 "방금" 표시가 붙는다', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
+    await seedRandom(page, 1);
     await page.goto('/');
     await page.getByRole('button', { name: /블랙잭 (시작|이어하기)/ }).click();
     await page.getByRole('button', { name: /칩 추가/ }).first().click();

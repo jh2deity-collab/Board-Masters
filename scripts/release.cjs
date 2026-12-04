@@ -6,6 +6,8 @@
  * 3. waits for the run, then prints the release page, the APK link and its SHA-256 checksum
  *
  * --dry-run runs the checks and prints what would happen without starting the build.
+ * --with-windows also builds the Windows installers (MSI and setup.exe) on this PC and attaches them
+ *   to the same release. They are built from this working tree, so commit and push first.
  * Requires the GitHub CLI (gh) to be signed in.
  */
 const { execFileSync } = require('node:child_process');
@@ -15,12 +17,16 @@ const WORKFLOW = 'android.yml';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
+const withWindows = args.includes('--with-windows');
 const version = args.find((a) => !a.startsWith('--'));
 
 function run(cmd, cmdArgs) {
   return execFileSync(cmd, cmdArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { spawnSync } = require('node:child_process');
+const { copyFileSync, existsSync } = require('node:fs');
+const path = require('node:path');
 const fail = (msg) => {
   console.error(`✖ ${msg}`);
   process.exit(1);
@@ -42,6 +48,7 @@ async function main() {
 
   if (dryRun) {
     console.log(`(dry run) would start ${WORKFLOW} with version=${version}, wait, then print the APK link and checksum`);
+    if (withWindows) console.log(`(dry run) would also build the Windows installers and attach them as BoardMasters-${version}.msi and BoardMasters-Setup-${version}.exe`);
     return;
   }
 
@@ -68,6 +75,26 @@ async function main() {
   console.log(`  release page: https://github.com/${REPO}/releases/tag/v${version}`);
   console.log(`  APK:          ${base}/${apkName}`);
   console.log(`  checksum:     ${shaText.split(/\s+/)[0]}`);
+
+  if (withWindows) buildAndAttachWindows(version);
+}
+
+/** Build the MSI and setup.exe locally, rename them with the release version, attach them to the release. */
+function buildAndAttachWindows(v) {
+  const root = path.join(__dirname, '..');
+  const built = spawnSync('npm', ['run', 'dist:win'], { shell: true, stdio: 'inherit', cwd: root });
+  if (built.status !== 0) fail('the Windows build failed; the APK release above is still published');
+  const out = path.join(root, 'release');
+  const pkg = require('../package.json').version;
+  const msi = path.join(out, `Board Masters ${pkg}.msi`);
+  const exe = path.join(out, `Board-Masters-Setup-${pkg}.exe`);
+  if (!existsSync(msi) || !existsSync(exe)) fail('expected installers were not found in release/');
+  const msiOut = path.join(out, `BoardMasters-${v}.msi`);
+  const exeOut = path.join(out, `BoardMasters-Setup-${v}.exe`);
+  copyFileSync(msi, msiOut);
+  copyFileSync(exe, exeOut);
+  run('gh', ['release', 'upload', `v${v}`, msiOut, exeOut, '--clobber', '--repo', REPO]);
+  console.log(`✔ Windows installers attached to v${v}: BoardMasters-${v}.msi, BoardMasters-Setup-${v}.exe`);
 }
 
 main().catch((e) => fail(e.message));
