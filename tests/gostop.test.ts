@@ -17,6 +17,7 @@ import {
   nextStake,
   piCount,
   playHand,
+  setGukjinPi,
   winAllowed,
   scoreCaptures,
   settle,
@@ -315,6 +316,40 @@ test('마지막 패로 7점 미만이어도 상대 패가 남아 있으면 계�
   t = collect(t);
   assert.equal(t.phase, 'over');
   assert.equal(t.result?.kind, 'nagari');
+});
+
+test('9월 국진: 멍(열끗)과 피(쌍피)는 점수가 다르고, 선택하지 않으면 더 높은 쪽으로 센다', () => {
+  const guk = 32; // 9월 국진
+  const pile = [guk, id(11, 2), id(11, 3)]; // 국진 + two plain 피
+  assert.equal(scoreCaptures(pile, true).counts.pi, 4); // 쌍피 2 + 피 2
+  assert.equal(scoreCaptures(pile, false).counts.yeol, 1); // 멍: one 열끗
+  assert.equal(scoreCaptures(pile, false).counts.pi, 2);
+  assert.equal(scoreCaptures(pile).base, scoreCaptures(pile, true).base); // auto = the better reading
+});
+
+test('9월 국진을 피로 고르면 상대가 뺏을 수 있고, 멍이면 뺏을 수 없다', () => {
+  const hand = CARDS.find((c) => c.month === 5 && c.kind !== 'pi')!.id;
+  const flipSame = CARDS.find((c) => c.month === 5 && c.id !== hand && c.kind !== 'pi')!.id;
+  const run = (gukjinPi: boolean | null) => {
+    const s = { ...makeState({ hands: [[hand], [id(9, 2)]], floor: [id(7, 0)], pile: [flipSame, id(8, 2)], caps: [[], [32]] }), gukjinPi };
+    return turn(s, { type: 'play', card: hand });
+  };
+  const toPi = run(true);
+  assert.ok(toPi.caps[0].includes(32), '피 choice: the 국진 is taken');
+  const toMeong = run(false);
+  assert.ok(toMeong.caps[1].includes(32), 'nothing to take: 멍 keeps 국진 with its owner');
+  assert.equal(toMeong.caps[0].includes(32), false);
+  const auto = run(null);
+  assert.ok(auto.caps[1].includes(32), 'not chosen: 국진 is not taken');
+});
+
+test('9월 국진 선택은 가진 사람이 자기 차례에 할 때만 가능하다', () => {
+  const s = makeState({ hands: [[id(3, 0)], [id(9, 2)]], floor: [], pile: [id(6, 3), id(8, 2)], caps: [[32], []] });
+  const mine = setGukjinPi(s, true);
+  assert.equal(mine.gukjinPi, true);
+  assert.throws(() => setGukjinPi({ ...s, turn: 1 }, true), /holder/);
+  assert.throws(() => setGukjinPi({ ...s, phase: 'flip' }, true), /your turn/);
+  assert.throws(() => setGukjinPi({ ...s, caps: [[], [32]] }, true), /holder/);
 });
 
 test('고 후 피를 뺏기면 뺏기기 전 피에 1장을 더 회복해야 이길 수 있다', () => {

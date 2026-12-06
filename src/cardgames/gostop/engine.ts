@@ -159,7 +159,12 @@ function scoreWith(ids: readonly number[], gukjinAsPi: boolean): ScoreBreakdown 
 }
 
 /** Best score for a pile of captured cards (국진 counted the more valuable way; ties → 쌍피). */
-export function scoreCaptures(ids: readonly number[]): ScoreBreakdown {
+/**
+ * Score a pile. gukjinPi: true = the holder chose 피 (쌍피), false = 멍 (열끗), null/undefined = the better of the two.
+ */
+export function scoreCaptures(ids: readonly number[], gukjinPi?: boolean | null): ScoreBreakdown {
+  if (gukjinPi === true) return scoreWith(ids, true);
+  if (gukjinPi === false) return scoreWith(ids, false);
   const asPi = scoreWith(ids, true);
   if (!ids.includes(GUKJIN)) return asPi;
   const asYeol = scoreWith(ids, false);
@@ -308,6 +313,8 @@ export interface GsState {
    * more 피 before they can win. 0 = no requirement.
    */
   piLock?: [number, number];
+  /** 9월 국진 as chosen by its holder: true = 피 (쌍피, can be taken), false = 멍 (열끗), null = the better reading. */
+  gukjinPi?: boolean | null;
 }
 
 export type HandAction =
@@ -461,7 +468,7 @@ function chongtongSettlement(s: GsState, p: Player): Settlement {
     meongBak: false,
     goBak: false,
     total: CHONGTONG_POINTS * s.stake,
-    breakdown: scoreCaptures(s.caps[p]),
+    breakdown: scoreCaptures(s.caps[p], s.gukjinPi),
     bonus: 0,
     stake: s.stake,
     chongtong: CHONGTONG_POINTS,
@@ -678,25 +685,30 @@ export function chooseFlip(state: GsState, target: number): GsState {
 
 /** Take one 피 from `from` (single 피 first, then 쌍피). Returns the card or null. */
 /** 피 value of the captured cards (국진 excluded: it is not a plain 피 for this rule). */
-export function piCount(ids: readonly number[]): number {
-  return ids.reduce((sum, id) => (CARDS[id].kind === 'pi' ? sum + CARDS[id].piValue : sum), 0);
+export function piCount(ids: readonly number[], gukjinPi?: boolean | null): number {
+  return ids.reduce((sum, id) => {
+    if (id === GUKJIN) return gukjinPi === true ? sum + 2 : sum;
+    return CARDS[id].kind === 'pi' ? sum + CARDS[id].piValue : sum;
+  }, 0);
 }
 
 /** May the player win now? Only if the 피 they lost after 고 has been won back plus one. */
 export function winAllowed(s: GsState, p: Player): boolean {
   const lock = s.piLock?.[p] ?? 0;
-  return lock === 0 || piCount(s.caps[p]) >= lock;
+  return lock === 0 || piCount(s.caps[p], s.gukjinPi) >= lock;
 }
 
 function stealPi(s: GsState, from: Player, to: Player): number | null {
   const caps = s.caps[from];
-  const pis = caps.filter((id) => CARDS[id].kind === 'pi');
+  // 피 can be taken, and 9월 국진 too once its holder has chosen to count it as 피
+  const takeable = (id: number) => CARDS[id].kind === 'pi' || (id === GUKJIN && s.gukjinPi === true);
+  const pis = caps.filter(takeable);
   if (pis.length === 0) return null;
-  const single = pis.find((id) => CARDS[id].piValue === 1);
+  const single = pis.find((id) => id !== GUKJIN && CARDS[id].piValue === 1);
   const id = single ?? pis[0];
   // a player who has called 고 must win back the 피 lost here, plus one more
   if (s.goCount[from] > 0) {
-    const need = piCount(caps) + 1;
+    const need = piCount(caps, s.gukjinPi) + 1;
     const lock = s.piLock ?? [0, 0];
     lock[from] = Math.max(lock[from], need);
     s.piLock = lock;
@@ -772,7 +784,7 @@ export function collect(state: GsState): GsState {
       s.piLock[x] = 0;
     }
   }
-  const base = scoreCaptures(s.caps[p]).base;
+  const base = scoreCaptures(s.caps[p], s.gukjinPi).base;
   // The mover has played their last card (no flip-only turns left). Reaching 7 points ends the round
   // with an automatic stop; below 7 the round goes on while the opponent still holds cards.
   const moverOut = s.hands[p].length === 0 && s.dummies[p] === 0;
@@ -804,12 +816,25 @@ export function collect(state: GsState): GsState {
   return s;
 }
 
+/**
+ * The holder of 9월 국진 counts it as 피 (true, 쌍피 — the opponent may take it) or as 멍 (false, 열끗)
+ * on their own turn, before playing.
+ */
+export function setGukjinPi(state: GsState, pi: boolean): GsState {
+  if (state.phase !== 'play') throw new Error('the 국진 choice is made on your turn');
+  const holder = state.caps.findIndex((c) => c.includes(GUKJIN));
+  if (holder === -1 || holder !== state.turn) throw new Error('only the holder of 9월 국진 can choose');
+  const s = clone(state);
+  s.gukjinPi = pi;
+  return s;
+}
+
 export function declareGo(state: GsState): GsState {
   if (state.phase !== 'goStop') throw new Error('not deciding');
   const s = clone(state);
   const p = s.turn;
   s.goCount[p]++;
-  s.goScore[p] = scoreCaptures(s.caps[p]).base;
+  s.goScore[p] = scoreCaptures(s.caps[p], s.gukjinPi).base;
   s.events = [{ type: 'go', player: p, count: s.goCount[p] }];
   s.eventSeq++;
   addLog(s, `${s.goCount[p]}고`);
@@ -844,7 +869,7 @@ function triplePpeokSettlement(s: GsState, p: Player): Settlement {
     meongBak: false,
     goBak: false,
     total: (TRIPLE_PPEOK_POINTS + s.bonus[p]) * s.stake,
-    breakdown: scoreCaptures(s.caps[p]),
+    breakdown: scoreCaptures(s.caps[p], s.gukjinPi),
     bonus: s.bonus[p],
     stake: s.stake,
     triplePpeok: TRIPLE_PPEOK_POINTS,
@@ -854,8 +879,8 @@ function triplePpeokSettlement(s: GsState, p: Player): Settlement {
 /** Final points for `winner` stopping now. */
 export function settle(s: GsState, winner: Player): Settlement {
   const loser = (1 - winner) as Player;
-  const w = scoreCaptures(s.caps[winner]);
-  const l = scoreCaptures(s.caps[loser]);
+  const w = scoreCaptures(s.caps[winner], s.gukjinPi);
+  const l = scoreCaptures(s.caps[loser], s.gukjinPi);
   const goCount = s.goCount[winner];
   const goMult = goCount >= 3 ? 2 ** (goCount - 2) : 1;
   const shakeMult = 2 ** s.shakes[winner];

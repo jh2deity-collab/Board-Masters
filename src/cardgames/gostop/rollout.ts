@@ -91,6 +91,8 @@ export interface Fs {
   bonus: [number, number];
   /** 피 each player must win back (and one more) after losing 피 following 고; 0 = none. */
   piLock: [number, number];
+  /** 9월 국진 choice: true = 피 (counts as 쌍피), false = 멍 (열끗), null = the better reading. */
+  gukPi: boolean | null;
   stake: number;
   /** Set when over: winner (-1 = 나가리) and points. */
   winner: number;
@@ -99,13 +101,16 @@ export interface Fs {
 
 const newStats = (): Stats => ({ gwang: 0, bi: 0, yeol: 0, guk: 0, tti: 0, set: [0, 0, 0, 0], p1: 0, p2: 0 });
 
-function addCard(st: Stats, id: number) {
+function addCard(st: Stats, id: number, gukPi: boolean | null = null) {
   const k = KIND[id];
   if (k === 0) {
     st.gwang++;
     st.bi += BI[id];
   } else if (k === 1) {
-    if (GUK[id]) st.guk++;
+    // 9월 국진: counted as 쌍피 when the holder chose 피, as 열끗 for 멍, or the better reading (null)
+    if (GUK[id] && gukPi === true) st.p2++;
+    else if (GUK[id] && gukPi === false) st.yeol++;
+    else if (GUK[id]) st.guk++;
     else st.yeol++;
   } else if (k === 2) st.tti++;
   else if (PIV[id] === 2) st.p2++;
@@ -122,7 +127,7 @@ export function fromState(s: GsState): Fs {
   const st: [Stats, Stats] = [newStats(), newStats()];
   for (const p of [0, 1] as const)
     for (const id of s.caps[p]) {
-      addCard(st[p], id);
+      addCard(st[p], id, s.gukjinPi ?? null);
       capM[MONTH[id]]++;
     }
   const handM: [number[], number[]] = [new Array(13).fill(0), new Array(13).fill(0)];
@@ -149,6 +154,7 @@ export function fromState(s: GsState): Fs {
     ppStreak: [s.ppeokStreak[0], s.ppeokStreak[1]],
     bonus: [s.bonus[0], s.bonus[1]],
     piLock: [s.piLock?.[0] ?? 0, s.piLock?.[1] ?? 0],
+    gukPi: s.gukjinPi ?? null,
     stake: s.stake,
     winner: r ? (r.kind === 'win' ? r.winner : -1) : -1,
     total: r && r.kind === 'win' ? r.settlement.total : 0,
@@ -176,6 +182,7 @@ export function cloneFs(f: Fs): Fs {
     ppStreak: [f.ppStreak[0], f.ppStreak[1]],
     bonus: [f.bonus[0], f.bonus[1]],
     piLock: [f.piLock[0], f.piLock[1]],
+    gukPi: f.gukPi,
   };
 }
 
@@ -382,7 +389,7 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
   // collect
   const me = f.st[p];
   for (const id of CAPS) {
-    addCard(me, id);
+    addCard(me, id, f.gukPi);
     f.capM[MONTH[id]]++;
   }
   for (let mm = 1; mm <= 12; mm++) if (f.ppOwner[mm] !== -1 && f.floor[mm].length === 0) f.ppOwner[mm] = -1;

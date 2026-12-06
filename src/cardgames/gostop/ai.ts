@@ -177,7 +177,7 @@ function evaluate(before: GsState, after: GsState, p: Player, prof: Profile, unk
   }
 
   // a score that lets us stop is worth more than its face value
-  const myBase = scoreCaptures(after.caps[p]).base;
+  const myBase = scoreCaptures(after.caps[p], after.gukjinPi).base;
   if (myBase >= 7 && before.goCount[p] === 0) v += 1.5;
   // multipliers only pay if we win
   v += (after.shakes[p] - before.shakes[p]) * 0.9;
@@ -286,7 +286,7 @@ function classicGoStop(s: GsState, level: number, rand: () => number): 'go' | 's
   const p = s.turn;
   const o = (1 - p) as Player;
   const turnsLeft = s.hands[p].length + s.dummies[p];
-  const opp = scoreCaptures(s.caps[o]).base;
+  const opp = scoreCaptures(s.caps[o], s.gukjinPi).base;
   const goes = s.goCount[p];
   if (level <= 0) return rand() < 0.75 ? 'go' : 'stop';
   if (level === 1) return goes < 2 && opp < 4 && turnsLeft >= 2 && rand() < 0.7 ? 'go' : 'stop';

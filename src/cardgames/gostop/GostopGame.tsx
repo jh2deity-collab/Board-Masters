@@ -13,7 +13,9 @@ import {
   type HandAction,
   type Player,
   type Settlement,
+  GUKJIN,
   canBomb,
+  setGukjinPi,
   canShake,
   chooseFlip,
   collect,
@@ -151,8 +153,8 @@ const CAT_ORDER = ['gwang', 'yeol', 'tti', 'pi'] as const;
 const CAT_LABEL = { gwang: '광', yeol: '열끗', tti: '띠', pi: '피' } as const;
 
 /** Group captured cards by category (국진 goes where it scores). */
-function groupCaps(ids: readonly number[]) {
-  const s = scoreCaptures(ids);
+function groupCaps(ids: readonly number[], gukjinPi: boolean | null | undefined) {
+  const s = scoreCaptures(ids, gukjinPi);
   const g: Record<(typeof CAT_ORDER)[number], number[]> = { gwang: [], yeol: [], tti: [], pi: [] };
   for (const id of ids) {
     const c = CARDS[id];
@@ -493,8 +495,8 @@ const GostopGame: React.FC<CardGameProps> = ({
   });
 
   /* ---------- derived view data ---------- */
-  const mine = useMemo(() => groupCaps(state.caps[0]), [state.caps]);
-  const theirs = useMemo(() => groupCaps(state.caps[1]), [state.caps]);
+  const mine = useMemo(() => groupCaps(state.caps[0], state.gukjinPi), [state.caps, state.gukjinPi]);
+  const theirs = useMemo(() => groupCaps(state.caps[1], state.gukjinPi), [state.caps, state.gukjinPi]);
   const floorGroups = useMemo(() => groupFloor(state.floor), [state.floor]);
   const floorMonths = useMemo(() => new Set(state.floor.map(monthOf)), [state.floor]);
   const capturing = state.phase === 'collect' ? new Set(state.pending?.captures ?? []) : new Set<number>();
@@ -543,6 +545,21 @@ const GostopGame: React.FC<CardGameProps> = ({
       label: '기록',
       onClick: () => setReviewOpen(true),
     },
+    // 9월 국진 holder chooses on their turn: 멍 (열끗, safe) or 피 (쌍피, the opponent may take it)
+    ...(myTurn && state.caps[0].includes(GUKJIN)
+      ? ([
+          {
+            key: 'gukMeong',
+            label: state.gukjinPi === false ? '국진 · 멍 ✓' : '국진 · 멍',
+            onClick: () => setState((s) => setGukjinPi(s, false)),
+          },
+          {
+            key: 'gukPi',
+            label: state.gukjinPi === true ? '국진 · 피 ✓' : '국진 · 피',
+            onClick: () => setState((s) => setGukjinPi(s, true)),
+          },
+        ] as TableAction[])
+      : []),
     {
       key: 'new',
       label: '새 판',
@@ -1103,7 +1120,7 @@ const PromptBar: React.FC<{
 }> = ({ state, selected, prompt, deciding, choosingFlip, stopNow, onCancel, onBomb, onShake, onPlainPlay, onDecide }) => {
   let body: React.ReactNode = null;
   if (deciding && stopNow) {
-    const base = scoreCaptures(state.caps[0]).base;
+    const base = scoreCaptures(state.caps[0], state.gukjinPi).base;
     const go = state.goCount[0];
     body = (
       <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-5">
