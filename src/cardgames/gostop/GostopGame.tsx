@@ -1118,6 +1118,35 @@ const PromptBar: React.FC<{
   onPlainPlay: (card: number) => void;
   onDecide: (go: boolean) => void;
 }> = ({ state, selected, prompt, deciding, choosingFlip, stopNow, onCancel, onBomb, onShake, onPlainPlay, onDecide }) => {
+  // The prompt is a movable popup: drag the grip to place it anywhere; double-click the grip to put it back.
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ dx: number; dy: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  // a new decision starts again at the default place
+  useEffect(() => {
+    setPos(null);
+  }, [deciding]);
+  const onGripDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = boxRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    dragRef.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    if (!pos) setPos({ x: r.left, y: r.top });
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onGripMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    const el = boxRef.current;
+    if (!d || !el) return;
+    const x = Math.min(Math.max(4, e.clientX - d.dx), window.innerWidth - el.offsetWidth - 4);
+    const y = Math.min(Math.max(4, e.clientY - d.dy), window.innerHeight - el.offsetHeight - 4);
+    setPos({ x, y });
+  };
+  const onGripUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+
   let body: React.ReactNode = null;
   if (deciding && stopNow) {
     const base = scoreCaptures(state.caps[0], state.gukjinPi).base;
@@ -1201,8 +1230,28 @@ const PromptBar: React.FC<{
   }
   if (!body) return null;
   return (
-    <div className="gs-rise absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-40 w-[min(100%,560px)] px-4 py-3 rounded-2xl bg-[#17110f]/92 border border-cyan-300/25 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] backdrop-blur-sm flex justify-center text-center">
-      {body}
+    <div
+      ref={boxRef}
+      className={`gs-rise z-40 w-[min(calc(100vw-2rem),560px)] px-4 pb-3 pt-1.5 rounded-2xl bg-[#17110f]/92 border border-cyan-300/25 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] backdrop-blur-sm flex flex-col items-center text-center ${
+        pos ? 'fixed' : 'absolute left-1/2 -translate-x-1/2 bottom-full mb-2'
+      }`}
+      style={pos ? { left: pos.x, top: pos.y } : undefined}
+      role="dialog"
+      aria-label="선택"
+    >
+      <div
+        onPointerDown={onGripDown}
+        onPointerMove={onGripMove}
+        onPointerUp={onGripUp}
+        onPointerCancel={onGripUp}
+        onDoubleClick={() => setPos(null)}
+        title="끌어서 옮기기 · 더블클릭: 원래 위치"
+        className="mb-1 flex items-center gap-1.5 px-6 py-0.5 cursor-move select-none touch-none text-[10px] text-slate-500 hover:text-slate-300"
+      >
+        <span aria-hidden className="tracking-[-0.2em]">⋮⋮</span>
+        <span>끌어서 옮기기</span>
+      </div>
+      <div className="flex justify-center w-full">{body}</div>
     </div>
   );
 };
