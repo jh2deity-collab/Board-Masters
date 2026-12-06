@@ -89,6 +89,8 @@ export interface Fs {
   turnsPlayed: [number, number];
   ppStreak: [number, number];
   bonus: [number, number];
+  /** 피 each player must win back (and one more) after losing 피 following 고; 0 = none. */
+  piLock: [number, number];
   stake: number;
   /** Set when over: winner (-1 = 나가리) and points. */
   winner: number;
@@ -146,6 +148,7 @@ export function fromState(s: GsState): Fs {
     turnsPlayed: [s.turnsPlayed[0], s.turnsPlayed[1]],
     ppStreak: [s.ppeokStreak[0], s.ppeokStreak[1]],
     bonus: [s.bonus[0], s.bonus[1]],
+    piLock: [s.piLock?.[0] ?? 0, s.piLock?.[1] ?? 0],
     stake: s.stake,
     winner: r ? (r.kind === 'win' ? r.winner : -1) : -1,
     total: r && r.kind === 'win' ? r.settlement.total : 0,
@@ -172,6 +175,7 @@ export function cloneFs(f: Fs): Fs {
     turnsPlayed: [f.turnsPlayed[0], f.turnsPlayed[1]],
     ppStreak: [f.ppStreak[0], f.ppStreak[1]],
     bonus: [f.bonus[0], f.bonus[1]],
+    piLock: [f.piLock[0], f.piLock[1]],
   };
 }
 
@@ -386,6 +390,9 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
   if (f.floorTotal === 0 && CAPS.length > 0 && pileLeft > 0) steals++;
   const op = f.st[o];
   for (let i = 0; i < steals; i++) {
+    // mirror of the engine: a 고 caller who loses 피 must win them back plus one
+    const before = op.p1 + 2 * op.p2;
+    if (before > 0 && f.goCount[o] > 0) f.piLock[o] = Math.max(f.piLock[o], before + 1);
     if (op.p1 > 0) {
       op.p1--;
       me.p1++;
@@ -407,15 +414,20 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
     f.total = (TRIPLE_PPEOK_POINTS + f.bonus[p]) * f.stake;
     return;
   }
+  // a 피 requirement is cleared once the 피 are won back
+  for (const x of [0, 1] as Player[]) {
+    if (f.piLock[x] > 0 && f.st[x].p1 + 2 * f.st[x].p2 >= f.piLock[x]) f.piLock[x] = 0;
+  }
   const base = score(me).base;
+  const winOk = f.piLock[p] === 0 || me.p1 + 2 * me.p2 >= f.piLock[p];
   // Mirror of the engine: last card at 7+ ends the round; otherwise play goes on while cards remain.
   const moverOut = f.hands[p].length === 0 && f.dummies[p] === 0;
-  if (moverOut && base >= WIN_THRESHOLD) {
+  if (moverOut && base >= WIN_THRESHOLD && winOk) {
     settleFs(f, p);
     return;
   }
   // 7+ points with cards left in the deck: 고/스톱 decision. An empty deck without a stop is 나가리.
-  if (base >= WIN_THRESHOLD && base > f.goScore[p] && pileLeft > 0) {
+  if (base >= WIN_THRESHOLD && base > f.goScore[p] && winOk && pileLeft > 0) {
     f.phase = 'go';
     return;
   }

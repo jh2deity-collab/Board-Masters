@@ -15,7 +15,9 @@ import {
   migrateState,
   mulberry32,
   nextStake,
+  piCount,
   playHand,
+  winAllowed,
   scoreCaptures,
   settle,
   toSave,
@@ -313,6 +315,23 @@ test('마지막 패로 7점 미만이어도 상대 패가 남아 있으면 계�
   t = collect(t);
   assert.equal(t.phase, 'over');
   assert.equal(t.result?.kind, 'nagari');
+});
+
+test('고 후 피를 뺏기면 뺏기기 전 피에 1장을 더 회복해야 이길 수 있다', () => {
+  const hand = CARDS.find((c) => c.month === 5 && c.kind !== 'pi')!.id;
+  const flipSame = CARDS.find((c) => c.month === 5 && c.id !== hand && c.kind !== 'pi')!.id;
+  const victimPis = pis(3); // three single 피
+  // a card of another month stays on the floor, so 쓸 does not also apply: exactly one 피 is taken
+  const s = { ...makeState({ hands: [[hand], [id(9, 2)]], floor: [id(7, 0)], pile: [flipSame, id(8, 2)], caps: [[], victimPis] }), goCount: [0, 1] as [number, number] };
+  // 쪽: the player takes the opponent's 피 (the opponent had called 고)
+  const t = turn(s, { type: 'play', card: hand });
+  assert.equal(piCount(t.caps[1]), 2);
+  assert.equal(t.piLock?.[1], 4); // 3 before the loss + 1
+  assert.equal(winAllowed(t, 1), false);
+  // winning the 피 back to 4 lifts the requirement
+  const back = { ...t, caps: [t.caps[0], [...t.caps[1], ...pis(5).slice(3)]] as [number[], number[]] };
+  assert.equal(piCount(back.caps[1]), 4);
+  assert.equal(winAllowed(back, 1), true);
 });
 
 test('턴 기록: 낸 패·뒤집은 패·획득한 패를 턴마다 남긴다', () => {

@@ -303,6 +303,11 @@ export interface GsState {
   lastPlayed?: number[];
   /** One record per finished turn (newest last), for the turn review. */
   history?: TurnRecord[];
+  /**
+   * After 고, a player who loses 피 must win back to the count they had before the loss and add at least one
+   * more 피 before they can win. 0 = no requirement.
+   */
+  piLock?: [number, number];
 }
 
 export type HandAction =
@@ -368,6 +373,7 @@ function clone(s: GsState): GsState {
     turnsPlayed: [s.turnsPlayed[0], s.turnsPlayed[1]],
     ppeokStreak: [s.ppeokStreak[0], s.ppeokStreak[1]],
     bonus: [s.bonus[0], s.bonus[1]],
+    piLock: s.piLock ? [s.piLock[0], s.piLock[1]] : [0, 0],
     pending: s.pending
       ? {
           ...s.pending,
@@ -425,6 +431,7 @@ export function createGame(rand: () => number = Math.random, leader: Player = 0,
     result: null,
     lastPlayed: [],
     history: [],
+    piLock: [0, 0],
   };
   // 총통: four of a month in an opening hand wins on the spot.
   for (const p of [leader, (1 - leader) as Player]) {
@@ -670,12 +677,30 @@ export function chooseFlip(state: GsState, target: number): GsState {
 }
 
 /** Take one 피 from `from` (single 피 first, then 쌍피). Returns the card or null. */
+/** 피 value of the captured cards (국진 excluded: it is not a plain 피 for this rule). */
+export function piCount(ids: readonly number[]): number {
+  return ids.reduce((sum, id) => (CARDS[id].kind === 'pi' ? sum + CARDS[id].piValue : sum), 0);
+}
+
+/** May the player win now? Only if the 피 they lost after 고 has been won back plus one. */
+export function winAllowed(s: GsState, p: Player): boolean {
+  const lock = s.piLock?.[p] ?? 0;
+  return lock === 0 || piCount(s.caps[p]) >= lock;
+}
+
 function stealPi(s: GsState, from: Player, to: Player): number | null {
   const caps = s.caps[from];
   const pis = caps.filter((id) => CARDS[id].kind === 'pi');
   if (pis.length === 0) return null;
   const single = pis.find((id) => CARDS[id].piValue === 1);
   const id = single ?? pis[0];
+  // a player who has called 고 must win back the 피 lost here, plus one more
+  if (s.goCount[from] > 0) {
+    const need = piCount(caps) + 1;
+    const lock = s.piLock ?? [0, 0];
+    lock[from] = Math.max(lock[from], need);
+    s.piLock = lock;
+  }
   s.caps[from] = caps.filter((c) => c !== id);
   s.caps[to].push(id);
   return id;
@@ -740,12 +765,19 @@ export function collect(state: GsState): GsState {
     return s;
   }
 
+  // a locked 피 requirement is cleared once the player has won the 피 back
+  for (const x of [0, 1] as Player[]) {
+    if (s.piLock && s.piLock[x] > 0 && piCount(s.caps[x]) >= s.piLock[x]) {
+      s.piLock = [s.piLock[0], s.piLock[1]];
+      s.piLock[x] = 0;
+    }
+  }
   const base = scoreCaptures(s.caps[p]).base;
   // The mover has played their last card (no flip-only turns left). Reaching 7 points ends the round
   // with an automatic stop; below 7 the round goes on while the opponent still holds cards.
   const moverOut = s.hands[p].length === 0 && s.dummies[p] === 0;
-  if (moverOut && base >= WIN_THRESHOLD) return finish(s, p, true);
-  const eligible = base >= WIN_THRESHOLD && base > s.goScore[p];
+  if (moverOut && base >= WIN_THRESHOLD && winAllowed(s, p)) return finish(s, p, true);
+  const eligible = base >= WIN_THRESHOLD && base > s.goScore[p] && winAllowed(s, p);
   // 7+ points with cards left in the deck: the player may 고 or 스톱. When the deck runs out without a
   // stop, nobody wins and the round is 나가리 (handled below).
   if (eligible && s.pile.length > 0) {
