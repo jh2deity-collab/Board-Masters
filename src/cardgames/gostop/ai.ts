@@ -20,9 +20,11 @@
  */
 import {
   CARDS,
+  GUKJIN,
   type GsState,
   type HandAction,
   type Player,
+  canSetGukjinPi,
   chooseFlip,
   collect,
   declareGo,
@@ -30,8 +32,10 @@ import {
   flipCard,
   handActions,
   monthOf,
+  piCount,
   playHand,
   scoreCaptures,
+  settle,
   unknownFor,
 } from './engine.ts';
 import {
@@ -497,6 +501,46 @@ export function aiGoStop(s: GsState, level: number, rand: () => number = Math.ra
   const f = fromState(s);
   if (lv === 3) return senseGo(f) ? 'go' : 'stop';
   return searchGoFs(f, rand, SEARCH.goFull) ? 'go' : 'stop';
+}
+
+/**
+ * Strategic one-time 9월 구 멍(국진) decision for AI:
+ * returns true (피/쌍피), false (멍/열끗), or null (keep flexible until a clearer turn).
+ */
+export function aiChooseGukjin(s: GsState, level: number, rand: () => number = Math.random): boolean | null {
+  const p = s.turn;
+  const okPi = canSetGukjinPi(s, true);
+  const okMeong = canSetGukjinPi(s, false);
+  if (!okPi && !okMeong) return null;
+  if (okPi && !okMeong) return true;
+  if (!okPi && okMeong) return false;
+
+  const lv = lvOf(level);
+  const caps = s.caps[p];
+  const yeolOther = caps.filter((id) => id !== GUKJIN && CARDS[id].kind === 'yeol').length;
+  const plainPi = piCount(caps, false);
+  const singlePi = caps.filter((id) => CARDS[id].kind === 'pi' && CARDS[id].piValue === 1).length;
+  const turnsLeft = s.hands[p].length + s.dummies[p];
+
+  if (s.phase === 'goStop') {
+    const piTotal = settle({ ...s, gukjinPi: true }, p).total;
+    const meongTotal = settle({ ...s, gukjinPi: false }, p).total;
+    if (piTotal !== meongTotal) return piTotal > meongTotal;
+    if (yeolOther >= 5) return false;
+    return singlePi >= 1 || turnsLeft <= 1;
+  }
+
+  if (lv <= 0) return rand() < 0.5;
+  if (yeolOther >= 5) return false; // 멍박(7열끗) 노리기 및 피 강탈 방지
+  if (yeolOther === 4 && plainPi < 7) return false;
+  if (plainPi >= 6 && singlePi >= 1 && yeolOther <= 3) return true;
+  if (turnsLeft <= 2) {
+    const asPi = scoreCaptures(caps, true).base;
+    const asMeong = scoreCaptures(caps, false).base;
+    if (asPi !== asMeong) return asPi > asMeong;
+    return plainPi >= 5 && (singlePi >= 1 || turnsLeft <= 1);
+  }
+  return null;
 }
 
 /** A suggested move for the player (the 고급 card sense — instant, no search). */

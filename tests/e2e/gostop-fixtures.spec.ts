@@ -53,13 +53,28 @@ test.describe('고/스톱 선택창', () => {
   });
 });
 
-test.describe('9월 국진', () => {
-  test('내 차례에 국진을 피로 고르면 선택이 표시되고, 상대가 뺏을 수 있게 된다', async ({ page }) => {
+test.describe('9월 구 멍(국진)', () => {
+  test('내 차례에 세련된 선택창에서 피(쌍피) 또는 멍(열끗)을 확정하면 배지가 표시되고 다시 변경할 수 없다', async ({ page }) => {
     await resumeGostop(page, 'gostop-gukjin.json');
-    const pi = page.getByRole('button', { name: /국진 · 피/ });
-    await expect(pi).toBeVisible({ timeout: 10_000 });
-    await pi.click();
-    await expect(page.getByRole('button', { name: /국진 · 피 ✓/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /국진 · 멍$/ })).toBeVisible();
+    const piBtn = page.getByRole('button', { name: '구 멍 피(쌍피)로 선택' });
+    const meongBtn = page.getByRole('button', { name: '구 멍 멍(열끗)으로 선택' });
+    await expect(piBtn).toBeVisible({ timeout: 10_000 });
+    await expect(meongBtn).toBeVisible();
+
+    // 보류를 누르면 창이 닫히고, 트레이의 '구 멍 선택' 버튼으로 다시 열 수 있다
+    await page.getByRole('button', { name: '보류' }).click();
+    await expect(piBtn).toBeHidden();
+    const reopen = page.getByRole('button', { name: '구 멍 선택' });
+    await expect(reopen).toBeVisible();
+    await reopen.click();
+    await expect(piBtn).toBeVisible();
+
+    // 피(쌍피)로 확정하면 해당 판에서는 선택창이 사라지고 다시 변경할 수 없다
+    await piBtn.click();
+    await expect(piBtn).toBeHidden();
+    await expect(meongBtn).toBeHidden();
+    await expect(reopen).toBeHidden();
+    // the badge is a span; the card art also contains the word, so match the badge only
+    await expect(page.getByLabel('내가 딴 패').locator('span').filter({ hasText: '쌍피' }).first()).toBeVisible();
   });
 });

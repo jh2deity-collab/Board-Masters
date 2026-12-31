@@ -215,12 +215,12 @@ function scoreAs(st: Stats, gukAsPi: boolean, out: Sc) {
 const SC_A: Sc = { base: 0, gwangPts: 0, piPts: 0, yeolCount: 0 };
 const SC_B: Sc = { base: 0, gwangPts: 0, piPts: 0, yeolCount: 0 };
 
-/** Best score (국진 as 열끗 only when strictly better), written into SC_A. */
+/** Best score (국진 as 열끗 unless 쌍피 scores more or enables 피박 on a tie), written into SC_A. */
 function score(st: Stats): Sc {
   scoreAs(st, true, SC_A);
   if (st.guk) {
     scoreAs(st, false, SC_B);
-    if (SC_B.base > SC_A.base) {
+    if (SC_B.base > SC_A.base || (SC_B.base === SC_A.base && SC_A.piPts === 0)) {
       SC_A.base = SC_B.base;
       SC_A.gwangPts = SC_B.gwangPts;
       SC_A.piPts = SC_B.piPts;
@@ -353,9 +353,16 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
       takeAll(f, m);
       steals += 1; // 쪽
     } else if (k === 1) {
-      f.ppOwner[m] = p;
-      f.ppCount[p]++;
-      ppeokNow = true;
+      if (f.pileAt >= f.pile.length) {
+        // 마지막 순서: 뻑이 성립하지 않으며, 원래 바닥 패와 낸 패 2장을 가져간다 (뒤집은 패 F는 바닥에 남음)
+        const orig = f.floor[m][0];
+        takeOne(f, m, orig);
+        takeOne(f, m, H);
+      } else {
+        f.ppOwner[m] = p;
+        f.ppCount[p]++;
+        ppeokNow = true;
+      }
     } else {
       takeAll(f, m);
       steals += 1; // 따닥
@@ -396,16 +403,33 @@ export function fsTurn(f: Fs, a: FsAction, pickFlip: (f: Fs, flip: number, choic
   const pileLeft = f.pile.length - f.pileAt;
   if (f.floorTotal === 0 && CAPS.length > 0 && pileLeft > 0) steals++;
   const op = f.st[o];
-  for (let i = 0; i < steals; i++) {
+  let rem = steals;
+  if (rem > 0 && (op.p1 > 0 || op.p2 > 0)) {
     // mirror of the engine: a 고 caller who loses 피 must win them back plus one
-    const before = op.p1 + 2 * op.p2;
-    if (before > 0 && f.goCount[o] > 0) f.piLock[o] = Math.max(f.piLock[o], before + 1);
-    if (op.p1 > 0) {
-      op.p1--;
-      me.p1++;
-    } else if (op.p2 > 0) {
-      op.p2--;
-      me.p2++;
+    if (f.goCount[o] > 0) {
+      const before = op.p1 + 2 * op.p2;
+      f.piLock[o] = Math.max(f.piLock[o], before + 1);
+    }
+    // 2+ 피 owed (e.g. 자뻑 2피): one 쌍피 (비, 똥, or 피-chosen 구 멍) counts as 2피
+    while (rem >= 2) {
+      if (op.p2 > 0) {
+        op.p2--;
+        me.p2++;
+        rem -= 2;
+      } else if (op.p1 > 0) {
+        op.p1--;
+        me.p1++;
+        rem -= 1;
+      } else break;
+    }
+    if (rem === 1) {
+      if (op.p1 > 0) {
+        op.p1--;
+        me.p1++;
+      } else if (op.p2 > 0) {
+        op.p2--;
+        me.p2++;
+      }
     }
   }
   if (ppeokNow) {
@@ -607,7 +631,7 @@ function scoreAction(f: Fs, a: FsAction, k: Sense, unseenTotal: number): number 
     val = W[c] + W[fl[0]];
     // nobody else holds or can flip this month: the capture can wait for a quieter turn
     if (UNSEEN[m] === 0) val *= 1 - k.safeDelay;
-    else val -= flipP(m) * k.ppeokRisk * (val + 0.6); // 뻑
+    else if (f.pile.length - f.pileAt > 1) val -= flipP(m) * k.ppeokRisk * (val + 0.6); // 뻑 (마지막 차례엔 뻑 없음)
   } else if (n === 2) {
     const t = a.target;
     val = W[c] + W[t];

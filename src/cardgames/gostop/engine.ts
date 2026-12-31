@@ -168,14 +168,15 @@ export function scoreCaptures(ids: readonly number[], gukjinPi?: boolean | null)
   const asPi = scoreWith(ids, true);
   if (!ids.includes(GUKJIN)) return asPi;
   const asYeol = scoreWith(ids, false);
-  return asYeol.base > asPi.base ? asYeol : asPi;
+  if (asYeol.base !== asPi.base) return asYeol.base > asPi.base ? asYeol : asPi;
+  return asPi.pi > 0 ? asPi : asYeol;
 }
 
 export const GUKJIN = 32; // 9월 열끗 (술잔)
 
-/** 피 value with 국진 counted as 쌍피 — used for the loser's 피박 check (the kinder reading). */
-export function piValueForBak(ids: readonly number[]): number {
-  return scoreWith(ids, true).counts.pi;
+/** 피 value for the loser's 피박 check: 국진 counts as 쌍피 unless locked as 멍 (false). */
+export function piValueForBak(ids: readonly number[], gukjinPi?: boolean | null): number {
+  return scoreWith(ids, gukjinPi !== false).counts.pi;
 }
 
 /* ------------------------------------------------------------------ */
@@ -633,9 +634,14 @@ export function flipCard(state: GsState, forcedTop?: number): GsState {
       pend.steals += 1;
       pend.events.push({ type: 'jjok', player: p, month: m });
     } else if (pend.k === 1) {
-      s.ppeokOwner[m] = p;
-      s.ppeokCount[p]++;
-      pend.events.push({ type: 'ppeok', player: p, month: m });
+      if (s.pile.length === 0) {
+        // 마지막 순서(더미의 마지막 패를 뒤집는 차례)에는 뻑이 없으며, 낸 패와 원래 바닥 패 2장을 가져간다.
+        take(byMonth(s.floor, m).filter((id) => id !== F));
+      } else {
+        s.ppeokOwner[m] = p;
+        s.ppeokCount[p]++;
+        pend.events.push({ type: 'ppeok', player: p, month: m });
+      }
     } else {
       take(byMonth(s.floor, m));
       pend.steals += 1;
@@ -698,24 +704,71 @@ export function winAllowed(s: GsState, p: Player): boolean {
   return lock === 0 || piCount(s.caps[p], s.gukjinPi) >= lock;
 }
 
-function stealPi(s: GsState, from: Player, to: Player): number | null {
-  const caps = s.caps[from];
-  // 피 can be taken, and 9월 국진 too once its holder has chosen to count it as 피
-  const takeable = (id: number) => CARDS[id].kind === 'pi' || (id === GUKJIN && s.gukjinPi === true);
-  const pis = caps.filter(takeable);
-  if (pis.length === 0) return null;
-  const single = pis.find((id) => id !== GUKJIN && CARDS[id].piValue === 1);
-  const id = single ?? pis[0];
+function isDoublePi(s: GsState, id: number): boolean {
+  return (CARDS[id].kind === 'pi' && CARDS[id].piValue === 2) || (id === GUKJIN && s.gukjinPi === true);
+}
+
+function isSinglePi(id: number): boolean {
+  return CARDS[id].kind === 'pi' && CARDS[id].piValue === 1;
+}
+
+/**
+ * Steal `amount` 피 worth of cards from `from` to `to`.
+ * When 2+ 피 are owed (e.g. 자뻑 2피), one 쌍피 (12월 비, 11월 똥/오동, or 피로 선택한 9월 구 멍)
+ * is recognised as 2피. Returns the 피 amount fulfilled for event reporting.
+ */
+function stealPiAmount(s: GsState, from: Player, to: Player, amount: number): number {
+  if (amount <= 0) return 0;
+  const takeable = (id: number) => isSinglePi(id) || isDoublePi(s, id);
+  if (!s.caps[from].some(takeable)) return 0;
+
   // a player who has called 고 must win back the 피 lost here, plus one more
   if (s.goCount[from] > 0) {
-    const need = piCount(caps, s.gukjinPi) + 1;
+    const need = piCount(s.caps[from], s.gukjinPi) + 1;
     const lock = s.piLock ?? [0, 0];
     lock[from] = Math.max(lock[from], need);
     s.piLock = lock;
   }
-  s.caps[from] = caps.filter((c) => c !== id);
-  s.caps[to].push(id);
-  return id;
+
+  let rem = amount;
+  let stolen = 0;
+  const transfer = (id: number) => {
+    s.caps[from] = s.caps[from].filter((c) => c !== id);
+    s.caps[to].push(id);
+  };
+
+  while (rem >= 2) {
+    const dbl = s.caps[from].find((id) => isDoublePi(s, id));
+    if (dbl !== undefined) {
+      transfer(dbl);
+      rem -= 2;
+      stolen += 2;
+      continue;
+    }
+    const sgl = s.caps[from].find(isSinglePi);
+    if (sgl !== undefined) {
+      transfer(sgl);
+      rem -= 1;
+      stolen += 1;
+      continue;
+    }
+    break;
+  }
+
+  if (rem === 1) {
+    const sgl = s.caps[from].find(isSinglePi);
+    if (sgl !== undefined) {
+      transfer(sgl);
+      stolen += 1;
+    } else {
+      const dbl = s.caps[from].find((id) => isDoublePi(s, id));
+      if (dbl !== undefined) {
+        transfer(dbl);
+        stolen += 1;
+      }
+    }
+  }
+  return stolen;
 }
 
 /** Move the captured cards, apply 쓸 and 피 steals, then check 고/스톱. */
@@ -734,8 +787,7 @@ export function collect(state: GsState): GsState {
     pend.steals += 1;
     pend.events.push({ type: 'sseul', player: p });
   }
-  let stolen = 0;
-  for (let i = 0; i < pend.steals; i++) if (stealPi(s, o, p) !== null) stolen++;
+  const stolen = stealPiAmount(s, o, p, pend.steals);
   if (stolen > 0) pend.events.push({ type: 'steal', player: p, count: stolen });
 
   // 첫뻑 · 연뻑 · 3뻑
@@ -779,7 +831,7 @@ export function collect(state: GsState): GsState {
 
   // a locked 피 requirement is cleared once the player has won the 피 back
   for (const x of [0, 1] as Player[]) {
-    if (s.piLock && s.piLock[x] > 0 && piCount(s.caps[x]) >= s.piLock[x]) {
+    if (s.piLock && s.piLock[x] > 0 && piCount(s.caps[x], s.gukjinPi) >= s.piLock[x]) {
       s.piLock = [s.piLock[0], s.piLock[1]];
       s.piLock[x] = 0;
     }
@@ -816,16 +868,41 @@ export function collect(state: GsState): GsState {
   return s;
 }
 
+/** Whether the current turn holder may lock 9월 국진(구 멍) to `pi` right now. */
+export function canSetGukjinPi(state: GsState, pi: boolean): boolean {
+  if (state.gukjinPi === true || state.gukjinPi === false) return false;
+  if (state.phase !== 'play' && state.phase !== 'goStop') return false;
+  const holder = state.caps.findIndex((c) => c.includes(GUKJIN));
+  if (holder === -1 || holder !== state.turn) return false;
+  if (state.phase === 'goStop') {
+    const base = scoreCaptures(state.caps[holder], pi).base;
+    if (base < WIN_THRESHOLD || base <= state.goScore[holder] || !winAllowed({ ...state, gukjinPi: pi }, holder as Player)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
- * The holder of 9월 국진 counts it as 피 (true, 쌍피 — the opponent may take it) or as 멍 (false, 열끗)
- * on their own turn, before playing.
+ * The holder of 9월 국진(구 멍) locks its role for the round:
+ *   true  = 피 (쌍피, the opponent may steal it and 1 card counts as 2피 on 자뻑)
+ *   false = 멍 (열끗, cannot be stolen)
+ * Once chosen in a round, it cannot be changed.
  */
 export function setGukjinPi(state: GsState, pi: boolean): GsState {
-  if (state.phase !== 'play') throw new Error('the 국진 choice is made on your turn');
+  if (state.gukjinPi === true || state.gukjinPi === false) throw new Error('the 국진 choice cannot be changed once made');
+  if (state.phase !== 'play' && state.phase !== 'goStop') throw new Error('the 국진 choice is made on your turn');
   const holder = state.caps.findIndex((c) => c.includes(GUKJIN));
   if (holder === -1 || holder !== state.turn) throw new Error('only the holder of 9월 국진 can choose');
+  if (state.phase === 'goStop') {
+    const base = scoreCaptures(state.caps[holder], pi).base;
+    if (base < WIN_THRESHOLD || base <= state.goScore[holder] || !winAllowed({ ...state, gukjinPi: pi }, holder as Player)) {
+      throw new Error('cannot choose option below go/stop threshold during goStop');
+    }
+  }
   const s = clone(state);
   s.gukjinPi = pi;
+  addLog(s, `9월 구 멍 → ${pi ? '피(쌍피)' : '멍(열끗)'} 선택`);
   return s;
 }
 
@@ -884,7 +961,7 @@ export function settle(s: GsState, winner: Player): Settlement {
   const goCount = s.goCount[winner];
   const goMult = goCount >= 3 ? 2 ** (goCount - 2) : 1;
   const shakeMult = 2 ** s.shakes[winner];
-  const loserPi = piValueForBak(s.caps[loser]);
+  const loserPi = piValueForBak(s.caps[loser], s.gukjinPi);
   // 피박: the loser holds fewer than 7 피 (7 or more is exempt)
   const piBak = w.pi > 0 && loserPi <= 6;
   const gwangBak = w.gwang > 0 && l.counts.gwang === 0;
@@ -969,6 +1046,7 @@ export function isValidState(x: unknown): x is GsState {
     return false;
   if (!Number.isInteger(s.turnNo) || !Number.isInteger(s.eventSeq)) return false;
   if (!Array.isArray(s.log) || !Array.isArray(s.events)) return false;
+  if (s.gukjinPi !== undefined && s.gukjinPi !== null && typeof s.gukjinPi !== 'boolean') return false;
   const all = [...s.hands[0], ...s.hands[1], ...s.floor, ...s.pile, ...s.caps[0], ...s.caps[1]];
   if (all.length !== 48 || new Set(all).size !== 48) return false;
   // remaining turns must line up with the pile

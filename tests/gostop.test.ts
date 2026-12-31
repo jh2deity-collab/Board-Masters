@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   CARDS,
   type GsState,
+  canSetGukjinPi,
   chooseFlip,
   collect,
   createGame,
@@ -343,13 +344,96 @@ test('9월 국진을 피로 고르면 상대가 뺏을 수 있고, 멍이면 뺏
   assert.ok(auto.caps[1].includes(32), 'not chosen: 국진 is not taken');
 });
 
-test('9월 국진 선택은 가진 사람이 자기 차례에 할 때만 가능하다', () => {
+test('9월 국진 선택은 가진 사람이 자기 차례에 한 번만 할 수 있고, 한 번 선택하면 해당 판에서 변경할 수 없다', () => {
   const s = makeState({ hands: [[id(3, 0)], [id(9, 2)]], floor: [], pile: [id(6, 3), id(8, 2)], caps: [[32], []] });
-  const mine = setGukjinPi(s, true);
-  assert.equal(mine.gukjinPi, true);
+  const asPi = setGukjinPi(s, true);
+  assert.equal(asPi.gukjinPi, true);
+  // 해당 판에서 한 번 선택한 뒤에는 반대로도, 같은 값으로도 변경 불가
+  assert.throws(() => setGukjinPi(asPi, false), /cannot be changed/);
+  assert.throws(() => setGukjinPi(asPi, true), /cannot be changed/);
+
+  const asMeong = setGukjinPi(s, false);
+  assert.equal(asMeong.gukjinPi, false);
+  assert.throws(() => setGukjinPi(asMeong, true), /cannot be changed/);
+
   assert.throws(() => setGukjinPi({ ...s, turn: 1 }, true), /holder/);
   assert.throws(() => setGukjinPi({ ...s, phase: 'flip' }, true), /your turn/);
   assert.throws(() => setGukjinPi({ ...s, caps: [[], [32]] }, true), /holder/);
+});
+
+test('자뻑 2피 제공 조건: 쌍피(비, 똥, 피로 선택한 구 멍) 1개를 2피로 인정한다', () => {
+  const base = {
+    floor: [id(1, 0), id(1, 2), id(1, 3), id(6, 2)],
+    pile: [id(7, 2), id(8, 2)],
+  };
+  const biSsang = id(12, 3); // 12월 비 쌍피
+  const ddongSsang = id(11, 1); // 11월 오동(똥) 쌍피
+  const gukjin = id(9, 0); // 9월 구 멍
+
+  // 1) 상대가 쌍피 2장(똥, 비)을 가졌을 때 자뻑(2피) → 쌍피 1장만 가져감 (2장 다 뺏지 않음)
+  const s1 = makeState({ hands: [[id(1, 1)], [id(9, 2)]], ...base, caps: [[], [ddongSsang, biSsang]] });
+  s1.ppeokOwner[1] = 0;
+  const t1 = turn(s1, { type: 'play', card: id(1, 1) });
+  assert.ok(allEvents(t1).includes('jaPpeok'));
+  assert.equal(t1.caps[1].length, 1, '쌍피 1개만 2피로 제공되고 나머지 쌍피 1개는 남는다');
+  assert.equal(piCount(t1.caps[0]), 2 + 2); // 1월 피 2장(2피) + 쌍피 1장(2피)
+
+  // 2) 상대가 일반피 1장 + 비 쌍피 1장(총 3피)을 가졌을 때 자뻑(2피) → 비 쌍피 1장만 가져가고 일반피는 남음
+  const single = id(2, 2);
+  const s2 = makeState({ hands: [[id(1, 1)], [id(9, 2)]], ...base, caps: [[], [single, biSsang]] });
+  s2.ppeokOwner[1] = 0;
+  const t2 = turn(s2, { type: 'play', card: id(1, 1) });
+  assert.ok(t2.caps[0].includes(biSsang));
+  assert.deepEqual(t2.caps[1], [single]);
+
+  // 3) 상대가 9월 구 멍을 피로 선택한 상태에서 일반피 1장 + 구 멍 1장을 가졌을 때 자뻑(2피) → 구 멍 1개를 2피로 인정
+  const s3 = { ...makeState({ hands: [[id(1, 1)], [id(9, 2)]], ...base, caps: [[], [single, gukjin]] }), gukjinPi: true };
+  s3.ppeokOwner[1] = 0;
+  const t3 = turn(s3, { type: 'play', card: id(1, 1) });
+  assert.ok(t3.caps[0].includes(gukjin));
+  assert.deepEqual(t3.caps[1], [single]);
+
+  // 4) 자뻑(2피) + 쓸(1피) = 총 3피 조건에서 일반피 1장 + 쌍피 1장 보유 시 정확히 3피(둘 다) 제공
+  const s4 = makeState({
+    hands: [[id(1, 1)], [id(9, 2)]],
+    floor: [id(1, 0), id(1, 2), id(1, 3), id(7, 0)],
+    pile: [id(7, 2), id(8, 2)],
+    caps: [[], [single, ddongSsang, biSsang]],
+  });
+  s4.ppeokOwner[1] = 0;
+  const t4 = turn(s4, { type: 'play', card: id(1, 1) });
+  assert.ok(allEvents(t4).includes('jaPpeok'));
+  assert.ok(allEvents(t4).includes('sseul'));
+  assert.equal(t4.caps[1].length, 1, '쌍피 1개(2피) + 일반피 1개(1피)만 제공되어 나머지 쌍피 1개는 보존된다');
+});
+
+test('마지막 순서의 뻑은 없다: 더미 마지막 패를 뒤집는 차례에는 뻑 없이 낸 패와 원래 바닥 패 2장을 가져간다', () => {
+  const floorCard = id(4, 1); // 원래 바닥의 4월 초단
+  const handCard = id(4, 0); // 마지막으로 내는 4월 열끗(고도리)
+  const lastPileCard = id(4, 2); // 더미의 마지막 1장 (같은 4월 피)
+  const gwang3 = [id(1, 0), id(3, 0), id(8, 0)]; // 3점
+  const birds2 = [id(2, 0), id(8, 1)]; // 4월 열끗을 먹으면 고도리(+5점) → 총 8점 승리!
+
+  const s = makeState({
+    hands: [[handCard], []],
+    floor: [floorCard, id(6, 2)],
+    pile: [lastPileCard],
+    caps: [[...gwang3, ...birds2], [id(10, 2)]],
+  });
+  s.ppeokCount = [2, 0]; // 이미 2뻑이어도 마지막 차례엔 3뻑이 되지 않아야 한다
+
+  const t = turn(s, { type: 'play', card: handCard });
+  assert.equal(allEvents(t).includes('ppeok'), false);
+  assert.equal(allEvents(t).includes('triplePpeok'), false);
+  assert.equal(t.ppeokCount[0], 2);
+  assert.ok(t.caps[0].includes(handCard), '낸 패를 가져간다');
+  assert.ok(t.caps[0].includes(floorCard), '원래 바닥 패를 가져간다');
+  assert.equal(t.caps[0].includes(lastPileCard), false, '뒤집은 마지막 패는 가져가지 않는다');
+  assert.ok(t.floor.includes(lastPileCard), '뒤집은 마지막 패는 바닥에 남는다');
+  // 고도리 완성으로 8점 자동 스톱 승리
+  assert.equal(t.phase, 'over');
+  assert.equal(t.result?.kind, 'win');
+  if (t.result?.kind === 'win') assert.equal(t.result.settlement.base, 8);
 });
 
 test('고 후 피를 뺏기면 뺏기기 전 피에 1장을 더 회복해야 이길 수 있다', () => {
@@ -659,6 +743,10 @@ test('rollout simulator matches the engine move for move', () => {
     const rand = mulberry32(900 + g);
     let s = createGame(rand, (g % 2) as 0 | 1, [1, 2, 4][g % 3]);
     while (s.phase !== 'over') {
+      if (s.gukjinPi == null && (s.phase === 'play' || s.phase === 'goStop') && s.caps[s.turn].includes(32) && rand() < 0.5) {
+        const choice = rand() < 0.5;
+        if (canSetGukjinPi(s, choice)) s = setGukjinPi(s, choice);
+      }
       const f = R.fromState(s);
       let t: GsState;
       if (s.phase === 'play') {

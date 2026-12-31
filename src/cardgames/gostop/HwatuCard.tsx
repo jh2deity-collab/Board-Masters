@@ -51,8 +51,10 @@ function tagFor(c: CardInfo) {
 }
 
 /** Small index chip (month + category) so cards read at a glance. */
-const CornerTag: React.FC<{ c: CardInfo }> = ({ c }) => {
+const CornerTag: React.FC<{ c: CardInfo; gukjinRole?: 'pi' | 'meong' | null }> = ({ c, gukjinRole }) => {
   if (c.kind === 'gwang') return <Chip month={c.month} text="광" color="#f3cf6e" />;
+  if (c.gukjin && gukjinRole === 'pi') return <Chip month={c.month} text="쌍피" color="#f3cf6e" />;
+  if (c.gukjin && gukjinRole === 'meong') return <Chip month={c.month} text="멍" color="#a9dc9a" />;
   const t = tagFor(c);
   return <Chip month={c.month} text={t.text} color={t.color} dot={c.gukjin} />;
 };
@@ -112,7 +114,7 @@ const CardBack: React.FC = () => {
   );
 };
 
-const CardFront: React.FC<{ c: CardInfo }> = React.memo(({ c }) => {
+const CardFront: React.FC<{ c: CardInfo; gukjinRole?: 'pi' | 'meong' | null }> = React.memo(({ c, gukjinRole }) => {
   const uid = React.useId().replace(/:/g, '');
   return (
     <g>
@@ -127,7 +129,7 @@ const CardFront: React.FC<{ c: CardInfo }> = React.memo(({ c }) => {
         <image href={faceSrc(c.id)} x="0" y="0" width="100" height="160" preserveAspectRatio="none" />
       </g>
       <Sheen id={`hs${uid}`} />
-      <CornerTag c={c} />
+      <CornerTag c={c} gukjinRole={gukjinRole} />
     </g>
   );
 });
@@ -145,6 +147,10 @@ export interface HwatuCardProps {
   /** The card that moved last: gold ring and a "방금" tag. */
   recent?: boolean;
   dimmed?: boolean;
+  /** Locked role for 9월 국진(구 멍): updates the card corner chip ('9쌍피' / '9멍'). */
+  gukjinRole?: 'pi' | 'meong' | null;
+  /** Optional status pill badge rendered at the bottom of the card. */
+  badge?: { text: string; tone: 'gold' | 'emerald' | 'pulse' };
   onClick?: () => void;
   onHover?: (on: boolean) => void;
   disabled?: boolean;
@@ -163,6 +169,8 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
   glow,
   recent,
   dimmed,
+  gukjinRole,
+  badge,
   onClick,
   onHover,
   disabled,
@@ -172,13 +180,26 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
 }) => {
   const back = faceDown || id === null || id === undefined;
   const label = back ? '뒷면' : hwatuLabel(id!);
+  const badgeTone =
+    badge?.tone === 'gold'
+      ? 'bg-amber-300/95 text-slate-950 ring-1 ring-amber-950/30'
+      : badge?.tone === 'emerald'
+        ? 'bg-emerald-300/95 text-slate-950 ring-1 ring-emerald-950/30'
+        : 'bg-gradient-to-r from-amber-300 to-cyan-300 text-slate-950 animate-pulse';
   const body = (
     <>
       <svg viewBox="0 0 100 160" className="w-full h-full block" role="img" aria-label={label}>
-        {back ? <CardBack /> : <CardFront c={CARDS[id!]} />}
+        {back ? <CardBack /> : <CardFront c={CARDS[id!]} gukjinRole={gukjinRole} />}
       </svg>
       {recent && !back && (
         <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-10 rounded-full bg-amber-300 px-1.5 py-[1px] text-[9px] font-bold leading-none text-slate-950 shadow whitespace-nowrap">방금</span>
+      )}
+      {badge && !back && (
+        <span
+          className={`pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 z-10 rounded-full px-1.5 py-[1.5px] text-[8.5px] sm:text-[9px] font-extrabold leading-none shadow-md whitespace-nowrap ${badgeTone}`}
+        >
+          {badge.text}
+        </span>
       )}
     </>
   );

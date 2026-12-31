@@ -32,7 +32,7 @@ import {
   settle,
   toSave,
 } from './engine';
-import { aiHint } from './ai';
+import { aiChooseGukjin, aiHint } from './ai';
 import { type CardAIJob, type CardAIResult, requestCardAI } from '../../utils/cardAiClient';
 import { HwatuCard } from './HwatuCard';
 import { PromptBar, josa } from './Prompts';
@@ -250,6 +250,7 @@ const GostopGame: React.FC<CardGameProps> = ({
   const [reviewOpen, setReviewOpen] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
   const [hint, setHint] = useState<{ key: string; action: HandAction } | null>(null);
+  const [gukjinDeferredKey, setGukjinDeferredKey] = useState<string | null>(null);
 
   const levelRef = useRef(level);
   levelRef.current = level;
@@ -277,7 +278,16 @@ const GostopGame: React.FC<CardGameProps> = ({
     let job: { request: CardAIJob; apply: (r: CardAIResult) => GsState } | null = null;
     switch (state.phase) {
       case 'play':
-        if (ai)
+        if (ai) {
+          const guk = state.gukjinPi == null && state.caps[1].includes(GUKJIN) ? aiChooseGukjin(state, lv) : null;
+          if (guk !== null) {
+            delay = 420;
+            step = () => {
+              sound.play('chip');
+              return setGukjinPi(state, guk);
+            };
+            break;
+          }
           job = {
             request: { kind: 'gostop.action', state, level: lv },
             apply: (r) => {
@@ -285,6 +295,7 @@ const GostopGame: React.FC<CardGameProps> = ({
               return playHand(state, r as HandAction);
             },
           };
+        }
         delay = 760;
         break;
       case 'flip':
@@ -306,7 +317,16 @@ const GostopGame: React.FC<CardGameProps> = ({
         };
         break;
       case 'goStop':
-        if (ai)
+        if (ai) {
+          const guk = state.gukjinPi == null && state.caps[1].includes(GUKJIN) ? aiChooseGukjin(state, lv) : null;
+          if (guk !== null) {
+            delay = 420;
+            step = () => {
+              sound.play('chip');
+              return setGukjinPi(state, guk);
+            };
+            break;
+          }
           job = {
             request: { kind: 'gostop.go', state, level: lv },
             apply: (r) => {
@@ -315,6 +335,7 @@ const GostopGame: React.FC<CardGameProps> = ({
               return d === 'go' ? declareGo(state) : declareStop(state);
             },
           };
+        }
         delay = 950;
         break;
     }
@@ -383,7 +404,7 @@ const GostopGame: React.FC<CardGameProps> = ({
       return;
     }
     if ((state.phase === 'play' || state.phase === 'goStop') && !state.pending) {
-      const key = `${state.gid}:${state.turnNo}:${state.phase}`;
+      const key = `${state.gid}:${state.turnNo}:${state.phase}:${String(state.gukjinPi ?? '')}`;
       if (savedKey.current === key) return;
       savedKey.current = key;
       onSaveSession({ v: 1, state: toSave(state), nextLeader } satisfies Saved);
@@ -475,6 +496,7 @@ const GostopGame: React.FC<CardGameProps> = ({
     setSelected(null);
     setPrompt(null);
     setBanner(null);
+    setGukjinDeferredKey(null);
     onSaveSession(null);
     const leader = state.phase === 'over' ? nextLeader : state.leader;
     const stake = state.phase === 'over' ? nextStake(state) : state.stake;
@@ -518,6 +540,22 @@ const GostopGame: React.FC<CardGameProps> = ({
   const stopNow = deciding ? settle(state, 0) : null;
 
   const turnKey = `${state.gid}:${state.turnNo}`;
+  const gukjinRole: 'pi' | 'meong' | null = state.gukjinPi === true ? 'pi' : state.gukjinPi === false ? 'meong' : null;
+  const canChooseMyGukjin = (myTurn || deciding) && state.gukjinPi == null && state.caps[0].includes(GUKJIN);
+  const choosingGukjin =
+    myTurn && state.gukjinPi == null && state.caps[0].includes(GUKJIN) && selected === null && prompt === null && gukjinDeferredKey !== turnKey;
+
+  const chooseGukjin = (pi: boolean) => {
+    sound.play('chip');
+    setState((s) => setGukjinPi(s, pi));
+    onToast(
+      'info',
+      pi
+        ? '9월 구 멍을 피(쌍피)로 확정했습니다. 이번 판에서는 변경할 수 없습니다.'
+        : '9월 구 멍을 멍(열끗)으로 확정했습니다. 이번 판에서는 변경할 수 없습니다.',
+    );
+  };
+
   const shownHint = myTurn && hint && hint.key === turnKey ? hint.action : null;
   const hintCard = shownHint?.type === 'play' ? shownHint.card : null;
   const hintMonth = shownHint?.type === 'bomb' ? shownHint.month : null;
@@ -545,21 +583,6 @@ const GostopGame: React.FC<CardGameProps> = ({
       label: '기록',
       onClick: () => setReviewOpen(true),
     },
-    // 9월 국진 holder chooses on their turn: 멍 (열끗, safe) or 피 (쌍피, the opponent may take it)
-    ...(myTurn && state.caps[0].includes(GUKJIN)
-      ? ([
-          {
-            key: 'gukMeong',
-            label: state.gukjinPi === false ? '국진 · 멍 ✓' : '국진 · 멍',
-            onClick: () => setState((s) => setGukjinPi(s, false)),
-          },
-          {
-            key: 'gukPi',
-            label: state.gukjinPi === true ? '국진 · 피 ✓' : '국진 · 피',
-            onClick: () => setState((s) => setGukjinPi(s, true)),
-          },
-        ] as TableAction[])
-      : []),
     {
       key: 'new',
       label: '새 판',
@@ -606,7 +629,7 @@ const GostopGame: React.FC<CardGameProps> = ({
           </div>
         </div>
       </div>
-      <CaptureStrip groups={theirs.groups} score={theirs.score} reg={reg} tone="ai" lastMoved={lastMoved} />
+      <CaptureStrip groups={theirs.groups} score={theirs.score} reg={reg} tone="ai" lastMoved={lastMoved} gukjinRole={gukjinRole} />
 
       {/* Floor */}
       <div className="relative flex-1 min-h-[120px] sm:min-h-[210px] flex items-center gap-2.5 sm:gap-5 py-1 sm:py-2">
@@ -713,7 +736,22 @@ const GostopGame: React.FC<CardGameProps> = ({
           shakes={state.shakes[0]}
         />
         <div className="flex-1 min-w-0">
-          <CaptureStrip groups={mine.groups} score={mine.score} reg={reg} tone="me" lastMoved={lastMoved} />
+          <CaptureStrip
+            groups={mine.groups}
+            score={mine.score}
+            reg={reg}
+            tone="me"
+            lastMoved={lastMoved}
+            gukjinRole={gukjinRole}
+            canChooseGukjin={canChooseMyGukjin}
+            gukjinPromptHidden={myTurn && canChooseMyGukjin && !choosingGukjin}
+            onOpenGukjin={() => {
+              sound.play('click');
+              setSelected(null);
+              setPrompt(null);
+              setGukjinDeferredKey(null);
+            }}
+          />
         </div>
       </div>
 
@@ -724,6 +762,7 @@ const GostopGame: React.FC<CardGameProps> = ({
           prompt={prompt}
           deciding={deciding}
           choosingFlip={choosingFlip}
+          choosingGukjin={choosingGukjin}
           stopNow={stopNow}
           onCancel={() => {
             setSelected(null);
@@ -737,6 +776,8 @@ const GostopGame: React.FC<CardGameProps> = ({
             else doPlay({ type: 'play', card });
           }}
           onDecide={decide}
+          onChooseGukjin={chooseGukjin}
+          onDeferGukjin={() => setGukjinDeferredKey(turnKey)}
         />
         <div>
           <div className="flex justify-center sm:flex-wrap sm:gap-2">
@@ -794,6 +835,8 @@ const GostopGame: React.FC<CardGameProps> = ({
         shakes={state.shakes[0]}
         ppeok={state.ppeokCount[0]}
         bonus={state.bonus[0]}
+        hasGukjin={state.caps[0].includes(GUKJIN)}
+        gukjinRole={gukjinRole}
         hi={state.turn === 0 && state.phase !== 'over'}
       />
       <ScoreCard
@@ -804,6 +847,8 @@ const GostopGame: React.FC<CardGameProps> = ({
         shakes={state.shakes[1]}
         ppeok={state.ppeokCount[1]}
         bonus={state.bonus[1]}
+        hasGukjin={state.caps[1].includes(GUKJIN)}
+        gukjinRole={gukjinRole}
         hi={state.turn === 1 && state.phase !== 'over'}
       />
       <div>
@@ -948,13 +993,18 @@ const CaptureStrip: React.FC<{
   reg: (key: string) => (el: HTMLElement | null) => void;
   tone: 'me' | 'ai';
   lastMoved: Set<number>;
-}> = ({ groups, score, reg, tone, lastMoved }) => {
+  gukjinRole: 'pi' | 'meong' | null;
+  canChooseGukjin?: boolean;
+  gukjinPromptHidden?: boolean;
+  onOpenGukjin?: () => void;
+}> = ({ groups, score, reg, tone, lastMoved, gukjinRole, canChooseGukjin, gukjinPromptHidden, onOpenGukjin }) => {
   const pts = categoryPoints(score);
   return (
     <div className="flex flex-wrap items-stretch gap-1 sm:gap-2" aria-label={tone === 'me' ? '내가 딴 패' : '상대가 딴 패'}>
       {CAT_ORDER.map((k) => {
         const ids = groups[k];
         const count = k === 'pi' ? piCount(ids) : ids.length;
+        const hasGukHere = ids.includes(GUKJIN);
         return (
           <div
             key={k}
@@ -965,8 +1015,17 @@ const CaptureStrip: React.FC<{
             } ${k === 'pi' ? 'flex-1 min-w-[64px] sm:min-w-[88px]' : ''}`}
           >
             <div className="flex items-center justify-between gap-2 px-0.5 leading-none">
-              <span className={`text-[10px] sm:text-[11px] font-semibold ${ids.length ? 'text-slate-200' : 'text-slate-500'}`}>
+              <span className={`flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${ids.length ? 'text-slate-200' : 'text-slate-500'}`}>
                 {CAT_LABEL[k]}
+                {hasGukHere && gukjinPromptHidden && onOpenGukjin && (
+                  <button
+                    type="button"
+                    onClick={onOpenGukjin}
+                    className="px-1.5 py-0.5 rounded-full bg-amber-300/90 hover:bg-amber-200 text-slate-950 text-[9px] font-extrabold leading-none shadow cursor-pointer"
+                  >
+                    구 멍 선택
+                  </button>
+                )}
               </span>
               <span className="text-[10px] sm:text-[11px] tabular-nums">
                 <span className={ids.length ? 'text-slate-300' : 'text-slate-500'}>{count}</span>
@@ -977,19 +1036,44 @@ const CaptureStrip: React.FC<{
               {ids.length === 0 ? (
                 <div className="w-[21px] sm:w-[34px] lg:w-[40px] aspect-[5/8] rounded-[9%] border border-dashed border-white/[0.08]" />
               ) : (
-                ids.map((id, i) => (
-                  <HwatuCard
-                    key={id}
-                    id={id}
-                    elRef={reg(`c${id}`)}
-                    title={CARDS[id].label}
-                    recent={lastMoved.has(id)}
-                    style={{ zIndex: i + 1 }}
-                    className={`w-[21px] sm:w-[34px] lg:w-[40px] transition-[margin,transform] duration-200 hover:-translate-y-1 ${
-                      i ? `${overlapClass(k, ids.length)} group-hover/tray:-ml-[6px]` : ''
-                    }`}
-                  />
-                ))
+                ids.map((id, i) => {
+                  const isGuk = id === GUKJIN;
+                  const gukBadge = isGuk
+                    ? gukjinRole === 'pi'
+                      ? ({ text: '쌍피', tone: 'gold' } as const)
+                      : gukjinRole === 'meong'
+                        ? ({ text: '멍', tone: 'emerald' } as const)
+                        : tone === 'me'
+                          ? ({ text: '선택', tone: 'pulse' } as const)
+                          : undefined
+                    : undefined;
+                  const gukTitle = isGuk
+                    ? gukjinRole === 'pi'
+                      ? '9월 구 멍 · 피(쌍피) 확정 (변경 불가)'
+                      : gukjinRole === 'meong'
+                        ? '9월 구 멍 · 멍(열끗) 확정 (변경 불가)'
+                        : canChooseGukjin
+                          ? '9월 구 멍 · 클릭하여 피(쌍피) 또는 멍(열끗) 선택'
+                          : CARDS[id].label
+                    : CARDS[id].label;
+                  return (
+                    <HwatuCard
+                      key={id}
+                      id={id}
+                      elRef={reg(`c${id}`)}
+                      title={gukTitle}
+                      recent={lastMoved.has(id)}
+                      gukjinRole={isGuk ? gukjinRole : undefined}
+                      badge={gukBadge}
+                      glow={isGuk && !!canChooseGukjin}
+                      onClick={isGuk && canChooseGukjin && onOpenGukjin ? onOpenGukjin : undefined}
+                      style={{ zIndex: i + 1 }}
+                      className={`w-[21px] sm:w-[34px] lg:w-[40px] transition-[margin,transform] duration-200 hover:-translate-y-1 ${
+                        i ? `${overlapClass(k, ids.length)} group-hover/tray:-ml-[6px]` : ''
+                      }`}
+                    />
+                  );
+                })
               )}
             </div>
           </div>
@@ -1009,8 +1093,10 @@ const ScoreCard: React.FC<{
   shakes: number;
   ppeok: number;
   bonus: number;
+  hasGukjin: boolean;
+  gukjinRole: 'pi' | 'meong' | null;
   hi: boolean;
-}> = ({ title, groups, score, go, shakes, ppeok, bonus, hi }) => {
+}> = ({ title, groups, score, go, shakes, ppeok, bonus, hasGukjin, gukjinRole, hi }) => {
   const pts = { gwang: score.gwang, yeol: score.yeol + score.godori, tti: score.tti + score.hong + score.cheong + score.cho, pi: score.pi };
   const counts = { gwang: score.counts.gwang, yeol: score.counts.yeol, tti: score.counts.tti, pi: score.counts.pi };
   const goal = { gwang: 3, yeol: 5, tti: 5, pi: 10 };
@@ -1043,6 +1129,8 @@ const ScoreCard: React.FC<{
           </span>
         )}
         {bonus > 0 && <Chip tone="brass">뻑 보너스 +{bonus}</Chip>}
+        {hasGukjin && gukjinRole === 'pi' && <Chip tone="gold">구 멍 · 쌍피 확정</Chip>}
+        {hasGukjin && gukjinRole === 'meong' && <Chip tone="emerald">구 멍 · 멍 확정</Chip>}
         {score.base < 7 && go === 0 && <span className="text-[10px] text-slate-500">7점까지 {7 - score.base}점</span>}
       </div>
       <div className="mt-2 space-y-1.5">
@@ -1054,7 +1142,13 @@ const ScoreCard: React.FC<{
                 <span className="text-[10px] text-slate-500">—</span>
               ) : (
                 groups[k].map((id, i) => (
-                  <HwatuCard key={id} id={id} title={CARDS[id].label} className={`w-[20px] ${i ? (k === 'pi' ? '-ml-[11px]' : '-ml-[6px]') : ''}`} />
+                  <HwatuCard
+                    key={id}
+                    id={id}
+                    gukjinRole={id === GUKJIN ? gukjinRole : undefined}
+                    title={CARDS[id].label}
+                    className={`w-[20px] ${i ? (k === 'pi' ? '-ml-[11px]' : '-ml-[6px]') : ''}`}
+                  />
                 ))
               )}
             </div>
@@ -1087,10 +1181,16 @@ const ScoreCard: React.FC<{
   );
 };
 
-const Chip: React.FC<{ tone: 'brass' | 'rose'; children: React.ReactNode }> = ({ tone, children }) => (
+const Chip: React.FC<{ tone: 'brass' | 'rose' | 'gold' | 'emerald'; children: React.ReactNode }> = ({ tone, children }) => (
   <span
     className={`px-1.5 py-px rounded-full text-[10px] font-semibold ${
-      tone === 'brass' ? 'bg-cyan-400/20 text-cyan-100' : 'bg-rose-500/20 text-rose-100'
+      tone === 'brass'
+        ? 'bg-cyan-400/20 text-cyan-100'
+        : tone === 'gold'
+          ? 'bg-amber-400/20 text-amber-100'
+          : tone === 'emerald'
+            ? 'bg-emerald-400/20 text-emerald-100'
+            : 'bg-rose-500/20 text-rose-100'
     }`}
   >
     {children}
