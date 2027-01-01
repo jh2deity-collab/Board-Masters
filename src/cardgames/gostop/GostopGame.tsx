@@ -89,13 +89,19 @@ function useCardMotion(dealKey: string) {
   const boxes = useRef(new Map<string, Box>());
   const dealt = useRef<string | null>(null);
 
-  const reg = useCallback(
-    (key: string) => (el: HTMLElement | null) => {
-      if (el) els.current.set(key, el);
-      else els.current.delete(key);
-    },
-    [],
-  );
+  // one stable ref callback per card key: a new function each render would detach and re-attach every card
+  const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const reg = useCallback((key: string) => {
+    let fn = refs.current.get(key);
+    if (!fn) {
+      fn = (el: HTMLElement | null) => {
+        if (el) els.current.set(key, el);
+        else els.current.delete(key);
+      };
+      refs.current.set(key, fn);
+    }
+    return fn;
+  }, []);
 
   // layout changes without a render (resize, fonts) must not animate later
   useEffect(() => {
@@ -122,7 +128,8 @@ function useCardMotion(dealKey: string) {
       if (key === 'pile' || reduce || r.w === 0) return;
       const p = dealing ? origin : boxes.current.get(key);
       if (!p) {
-        el.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+        // a newly shown card scales in; it never fades from transparent, so it cannot blink out
+        el.animate([{ transform: 'scale(0.94)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
         return;
       }
       const dx = p.x - r.x;
@@ -131,8 +138,8 @@ function useCardMotion(dealKey: string) {
       if (!dealing && Math.abs(dx) < 10 && Math.abs(dy) < 10 && Math.abs(sx - 1) < 0.08) return;
       el.animate(
         [
-          { transform: `translate(${dx}px, ${dy}px) scale(${sx})`, transformOrigin: 'top left', zIndex: 40, opacity: dealing ? 0.4 : 1 },
-          { transform: 'translate(0px, 0px) scale(1)', transformOrigin: 'top left', zIndex: 40, opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx})`, transformOrigin: 'top left', zIndex: 40 },
+          { transform: 'translate(0px, 0px) scale(1)', transformOrigin: 'top left', zIndex: 40 },
         ],
         { duration: dealing ? 420 : 480, delay: dealing ? (n++ % 48) * 22 : 0, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' },
       );
