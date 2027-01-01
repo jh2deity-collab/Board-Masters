@@ -717,7 +717,7 @@ const GostopGame: React.FC<CardGameProps> = ({
         {banner && (
           <div
             key={banner.key}
-            className="gs-banner pointer-events-none absolute left-1/2 top-1/2 z-50 flex flex-col items-center gap-1 px-7 py-3 rounded-[18px] bg-[#1a1210]/85 border border-cyan-300/30 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-[2px]"
+            className="gs-banner pointer-events-none absolute left-1/2 top-1/2 z-50 flex flex-col items-center gap-1 px-7 py-3 rounded-[18px] bg-[#1a1210]/95 border border-cyan-300/30 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)]"
             role="status"
           >
             <span className="text-[11px] tracking-[0.2em] text-slate-400">{NAMES[banner.player]}</span>

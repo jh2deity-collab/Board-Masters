@@ -240,7 +240,7 @@ export const PromptBar: React.FC<{
   return (
     <div
       ref={boxRef}
-      className={`gs-rise z-40 w-[min(calc(100vw-2rem),560px)] px-4 pb-3 pt-1.5 rounded-2xl bg-[#17110f]/92 border border-cyan-300/25 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] backdrop-blur-sm flex flex-col items-center text-center ${
+      className={`gs-rise z-40 w-[min(calc(100vw-2rem),560px)] px-4 pb-3 pt-1.5 rounded-2xl bg-[#17110f]/97 border border-cyan-300/25 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] flex flex-col items-center text-center ${
         pos ? 'fixed' : 'absolute left-1/2 -translate-x-1/2 bottom-full mb-2'
       }`}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
